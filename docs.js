@@ -14,4 +14,5 @@ window.DOC_FOLDER_LABELS = {
 window.DOC_FILES = [
   doc("au/00-overview.html", "全体像", "試験の区分と、開発経験者としての勉強の進め方"),
   doc("au/01-audit-flow.html", "監査の流れ", "計画から報告・フォローアップまでの段階と、開発の言葉との対応"),
+  doc("au/02-internal-control.html", "内部統制", "4つの目的、6つの基本的要素、IT 全般統制と業務処理統制、J-SOX"),
 ];

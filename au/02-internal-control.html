@@ -1,0 +1,142 @@
+<h1>内部統制</h1>
+
+<div class="chips">
+  <span class="chip">4つの目的</span>
+  <span class="chip">6つの基本的要素</span>
+  <span class="chip">IT 全般統制・業務処理統制</span>
+  <span class="chip">J-SOX</span>
+</div>
+
+<p>システム監査では、<strong>内部統制が整っているか、きちんと動いているか</strong>を確かめる場面が多い。ここでは、内部統制の考え方と、IT に関わる部分を整理する。開発の経験で言えば「<strong>ミスや不正を防ぎ、起きたら気づくための、仕組みとルール</strong>」にあたる。</p>
+
+<div class="callout important">
+  <p>用語の分け方は、日本の基準（金融庁の内部統制の基準）に沿って書いている。<strong>COSO の分け方とは名前や数が少し違う</strong>ので、本で使われている用語を優先して確認すること。</p>
+</div>
+
+<h2>1. 内部統制とは</h2>
+
+<p>組織が、<strong>4つの目的</strong>を達成するために、業務に組み込んで運用する仕組み。</p>
+
+<table>
+  <thead><tr><th>目的</th><th>ひとことで</th></tr></thead>
+  <tbody>
+    <tr><td><strong>業務の有効性・効率性</strong></td><td>事業の目的に合った成果を、むだなく出す</td></tr>
+    <tr><td><strong>財務報告の信頼性</strong></td><td>財務諸表などの報告が、正しく作られる</td></tr>
+    <tr><td><strong>法令等の遵守</strong></td><td>事業に関わる法令やルールを守る</td></tr>
+    <tr><td><strong>資産の保全</strong></td><td>資産が、不正や誤りで失われたり、勝手に使われたりしない</td></tr>
+  </tbody>
+</table>
+
+<h2>2. 6つの基本的要素</h2>
+
+<p>内部統制を構成する要素。<strong>どれか1つではなく、全体として機能する</strong>ことが求められる。</p>
+
+<table>
+  <thead><tr><th>要素</th><th>内容</th><th>IT の例</th></tr></thead>
+  <tbody>
+    <tr><td><strong>統制環境</strong></td><td>経営者の姿勢、組織の構造、権限と責任の決め方など、ほかの要素の土台</td><td>情報セキュリティ方針、役割分担の定義</td></tr>
+    <tr><td><strong>リスクの評価と対応</strong></td><td>目的の達成を妨げるリスクを見つけ、評価し、対応を決める</td><td>リスクアセスメント、対策の優先順位づけ</td></tr>
+    <tr><td><strong>統制活動</strong></td><td>指示が実行されるようにする、具体的な方針と手続</td><td>承認、職務分掌、アクセス制限</td></tr>
+    <tr><td><strong>情報と伝達</strong></td><td>必要な情報を、必要な人に、適切な形で伝える</td><td>インシデントの報告ルート、手順書の周知</td></tr>
+    <tr><td><strong>モニタリング</strong></td><td>内部統制が動いているかを継続的に、または定期的に評価する</td><td>ログの確認、内部監査、自己評価</td></tr>
+    <tr><td><strong>IT への対応</strong></td><td>IT を利用すること、IT 自体を統制すること</td><td>次の「IT 統制」で説明する</td></tr>
+  </tbody>
+</table>
+
+<div class="callout note">
+  <p>COSO の枠組み（2013 年版）では、構成要素は<strong>5つ</strong>（統制環境、リスク評価、統制活動、情報とコミュニケーション、モニタリング活動）。日本の基準の「IT への対応」は、COSO では独立した要素にしていない。</p>
+</div>
+
+<h2>3. IT 統制</h2>
+
+<p>IT に関わる内部統制は、大きく2つに分かれる。</p>
+
+<table>
+  <thead><tr><th></th><th>IT 全般統制</th><th>IT 業務処理統制</th></tr></thead>
+  <tbody>
+    <tr><td><strong>範囲</strong></td><td>複数の業務システムに共通する、IT の環境・基盤</td><td>個々の業務システムの中の、処理に組み込んだ統制</td></tr>
+    <tr><td><strong>目的</strong></td><td>業務処理統制が、<strong>いつも有効に働く土台</strong>を作る</td><td>処理の<strong>正確性・網羅性・正当性</strong>を保つ</td></tr>
+    <tr><td><strong>例</strong></td><td>変更管理、アクセス管理、運用管理、外部委託の管理</td><td>入力チェック、突合、承認のワークフロー、重複チェック</td></tr>
+  </tbody>
+</table>
+
+<h3>IT 全般統制の主な領域</h3>
+
+<ul>
+  <li><strong>システムの開発・保守</strong>: 変更を承認し、テストして、本番に反映する手続</li>
+  <li><strong>システムの運用・管理</strong>: ジョブの運用、バックアップ、障害対応</li>
+  <li><strong>安全性の確保</strong>: 内外からのアクセス管理、権限の付与と見直し</li>
+  <li><strong>外部委託の管理</strong>: 委託先との契約、委託先の統制状況の把握</li>
+</ul>
+
+<div class="callout tip">
+  <p>全般統制が弱いと、<strong>業務処理統制を信頼できない</strong>。たとえば変更管理が緩いと、入力チェックの処理が、気づかないうちに書き換えられているかもしれないため。</p>
+</div>
+
+<h2>4. 開発の言葉に置き換えると</h2>
+
+<table>
+  <thead><tr><th>内部統制</th><th>開発でいうと近いもの</th></tr></thead>
+  <tbody>
+    <tr><td><strong>職務分掌</strong></td><td>作業者とレビュー・承認者を分ける（自分の PR を自分でマージしない）</td></tr>
+    <tr><td><strong>変更管理</strong></td><td>プルリクエスト、レビュー、CI、承認つきのデプロイ</td></tr>
+    <tr><td><strong>アクセス管理</strong></td><td>IAM の最小権限、権限の棚卸し、退職者のアカウント停止</td></tr>
+    <tr><td><strong>入力チェック（業務処理統制）</strong></td><td>バリデーション、整合性チェック、突合バッチ</td></tr>
+    <tr><td><strong>ログの確認（モニタリング）</strong></td><td>監査ログ、アラート、定期的なログレビュー</td></tr>
+  </tbody>
+</table>
+
+<div class="callout note">
+  <p>対応は理解のための目安。試験では、<strong>統制の種類（予防的・発見的、手作業・自動）と、その目的</strong>を答えられるようにする。</p>
+</div>
+
+<h2>5. 統制の種類</h2>
+
+<table>
+  <thead><tr><th>分け方</th><th>種類</th><th>例</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="2"><strong>働く時点</strong></td><td><strong>予防的統制</strong>: 起きる前に防ぐ</td><td>アクセス制限、承認、入力チェック</td></tr>
+    <tr><td><strong>発見的統制</strong>: 起きたあとに気づく</td><td>ログのレビュー、突合、棚卸し</td></tr>
+    <tr><td rowspan="2"><strong>実行の方法</strong></td><td><strong>手作業の統制</strong>: 人が実施する</td><td>書類の承認、現物の確認</td></tr>
+    <tr><td><strong>自動化された統制</strong>: システムが実施する</td><td>自動のエラーチェック、権限による制限</td></tr>
+  </tbody>
+</table>
+
+<h2>6. J-SOX（財務報告に係る内部統制報告制度）</h2>
+
+<p>上場会社などに求められる、<strong>財務報告の信頼性</strong>に関する内部統制の制度。金融商品取引法にもとづく。</p>
+
+<pre><code class="language-mermaid">flowchart LR
+  A[経営者が整備・運用] --> B[経営者が評価]
+  B --> C[内部統制報告書]
+  C --> D[監査人が監査]
+</code></pre>
+
+<ul>
+  <li>評価は、<strong>整備状況</strong>（仕組みが設計されているか）と<strong>運用状況</strong>（設計どおりに動いているか）の両面で行う。</li>
+  <li>評価の結果は<strong>内部統制報告書</strong>にまとめる。</li>
+  <li>IT 統制は、財務報告に関わるシステムが対象になる。</li>
+</ul>
+
+<h2>7. システム監査との関係</h2>
+
+<p>システム監査人は、情報システムに関わる内部統制が<strong>整備され、運用されているか</strong>を、監査要点に沿って確かめる。内部統制の枠組みは、<strong>監査要点を決める物差し</strong>として使う。</p>
+
+<div class="callout important">
+  <p>内容は学習用に自分でまとめた叩き台。<strong>金融庁の基準、システム管理基準</strong>など公式の資料で確認して直すこと。</p>
+</div>
+
+<h2>確認問題</h2>
+<p>カードを押すと答えが出る。</p>
+<div class="flashcards">
+  <div class="fc"><div class="fc-q">日本の基準で、内部統制の4つの目的は</div><div class="fc-a"><strong>業務の有効性・効率性、財務報告の信頼性、法令等の遵守、資産の保全</strong>。</div></div>
+  <div class="fc"><div class="fc-q">内部統制の6つの基本的要素は</div><div class="fc-a"><strong>統制環境、リスクの評価と対応、統制活動、情報と伝達、モニタリング、IT への対応</strong>。</div></div>
+  <div class="fc"><div class="fc-q">ほかの要素の土台になる要素はどれか</div><div class="fc-a"><strong>統制環境</strong>（経営者の姿勢、組織の構造、権限と責任など）。</div></div>
+  <div class="fc"><div class="fc-q">IT 全般統制と IT 業務処理統制の違いは</div><div class="fc-a"><strong>全般統制</strong>は複数のシステムに共通する IT の環境・基盤の統制。<strong>業務処理統制</strong>は個々の業務システムの処理に組み込んだ統制。</div></div>
+  <div class="fc"><div class="fc-q">IT 全般統制が弱いと、何が困るか</div><div class="fc-a"><strong>業務処理統制を信頼できなくなる</strong>。変更管理が緩いと、チェック処理が気づかず書き換えられるかもしれないため。</div></div>
+  <div class="fc"><div class="fc-q">入力チェックは、予防的統制と発見的統制のどちらか</div><div class="fc-a"><strong>予防的統制</strong>。誤ったデータが入る前に防ぐ。</div></div>
+  <div class="fc"><div class="fc-q">ログのレビューや突合は、予防的統制と発見的統制のどちらか</div><div class="fc-a"><strong>発見的統制</strong>。起きたあとに気づく。</div></div>
+  <div class="fc"><div class="fc-q">職務分掌の目的は</div><div class="fc-a">1人が<strong>不正や誤りを起こし、かつ隠せる</strong>状態を作らないこと（作業者と承認者を分ける）。</div></div>
+  <div class="fc"><div class="fc-q">内部統制の評価で見る2つの面は</div><div class="fc-a"><strong>整備状況</strong>（設計されているか）と<strong>運用状況</strong>（設計どおり動いているか）。</div></div>
+  <div class="fc"><div class="fc-q">J-SOX で、内部統制の評価をするのは誰か</div><div class="fc-a"><strong>経営者</strong>。結果を内部統制報告書にまとめ、<strong>監査人</strong>がそれを監査する。</div></div>
+</div>
