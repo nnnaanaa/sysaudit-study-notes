@@ -28,11 +28,11 @@ body {
   font-family: "Yu Gothic UI", "Hiragino Sans", "Meiryo", system-ui, sans-serif;
   line-height: 1.8;
 }
-header.site {
+.site {
   border-bottom: 1px solid var(--border);
   background: var(--card);
 }
-header.site nav {
+.site nav {
   max-width: 880px;
   margin: 0 auto;
   padding: 0 16px;
@@ -41,13 +41,13 @@ header.site nav {
   flex-wrap: wrap;
   align-items: center;
 }
-header.site a {
+.site a {
   color: var(--fg);
   text-decoration: none;
   padding: 12px 0;
 }
-header.site a.brand { font-weight: 700; margin-right: auto; }
-header.site a:hover { color: var(--accent); }
+.site a.brand { font-weight: 700; margin-right: auto; }
+.site a:hover { color: var(--accent); }
 main {
   max-width: 880px;
   margin: 0 auto;
