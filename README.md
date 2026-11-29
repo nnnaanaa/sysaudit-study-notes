@@ -1,34 +1,34 @@
 # SysAudit Study Notes
 
-システム監査技術者試験の勉強ノートをブラウザで読むための静的サイトです。ノートは日本語で書いています。
+A static site for reading study notes for the Japanese Systems Auditor Examination (システム監査技術者試験) comfortably in the browser. The notes themselves are written in Japanese.
 
-- サイト: https://nnnaanaa.github.io/sysaudit-study-notes/
-- ノート: [au/](au/)
+- Site: https://nnnaanaa.github.io/sysaudit-study-notes/
+- Notes: [au/](au/)
 
-## 資料の追加
+## Adding a note
 
-1. `au/` に `.html`（または `.md`）を置く（例: `au/02-internal-control.html`）
-2. [docs.js](docs.js) に1行足す
+1. Add an `.html` (or `.md`) file, e.g. `au/02-internal-control.html`
+2. Add one line to `DOC_FILES` in [docs.js](docs.js)
 
 ```js
-doc("au/02-internal-control.html", "内部統制", "COSO、ITGC など"),
+doc("au/02-internal-control.html", "内部統制", "COSO, ITGC, and more"),
 ```
 
-- ビルドは不要です。`main` に push すると GitHub Pages に反映されます。
-- ローカルで確認するときは、HTTP サーバ経由で開きます（例: `python -m http.server`）。`file://` では動きません。
+- No build step. Pushing to `main` deploys to GitHub Pages.
+- To preview locally, serve the folder over HTTP (e.g. `python -m http.server`). Opening it via `file://` does not work.
 
-## HTML 資料の書き方
+## Writing HTML notes
 
-本文だけを書きます（`<html>` や `<head>` は不要）。先頭は `<h1>` にします。`<h2>`・`<h3>` が目次になります。
+An HTML note contains **only the body**: no `<html>` or `<head>`, and it starts with an `<h1>` title. The viewer loads it into the page, so navigation, search, the table of contents, dark mode and printing all work as usual. `<h2>` and `<h3>` headings make up the table of contents.
 
-| 部品 | 書き方 |
+| Component | Markup |
 | --- | --- |
-| タイトル下のタグ | `<div class="chips"><span class="chip">監査証拠</span></div>` |
-| 囲み | `<div class="callout warning"><p>…</p></div>`（`note`・`tip`・`important`・`warning`・`caution`） |
-| 図 | `<pre><code class="language-mermaid">flowchart LR …</code></pre>` |
-| 暗記カード | `<div class="flashcards"><div class="fc"><div class="fc-q">問い</div><div class="fc-a">答え</div></div></div>` |
-| タブ | `<div class="tabs"><div data-tab="A">…</div><div data-tab="B">…</div></div>` |
-| 用語の注釈 | `<span data-tip="説明">用語</span>` |
-| 2列 | `<div class="two">…</div>` |
+| Tags under the title | `<div class="chips"><span class="chip">監査証拠</span></div>` |
+| Callout | `<div class="callout warning"><p>…</p></div>` (`note`, `tip`, `important`, `warning`, `caution`) |
+| Diagram | `<pre><code class="language-mermaid">flowchart LR …</code></pre>` |
+| Flashcards | `<div class="flashcards"><div class="fc"><div class="fc-q">Question</div><div class="fc-a">Answer</div></div></div>` |
+| Tabs | `<div class="tabs"><div data-tab="A">…</div><div data-tab="B">…</div></div>` |
+| Tooltip | `<span data-tip="note">term</span>` |
+| Two columns | `<div class="two">…</div>` |
 
-表示の仕組みは [cisco-study-notes](https://github.com/nnnaanaa/cisco-study-notes) と共通です。
+The viewer is shared with [cisco-study-notes](https://github.com/nnnaanaa/cisco-study-notes).
