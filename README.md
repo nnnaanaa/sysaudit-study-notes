@@ -1,34 +1,106 @@
 # SysAudit Study Notes
 
-A static site for reading study notes for the Japanese Systems Auditor Examination (システム監査技術者試験) comfortably in the browser. The notes themselves are written in Japanese.
+A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Auditor Examination (システム監査技術者試験, AU). It runs on Cloudflare Workers + D1 and sits behind Cloudflare Access, so your answer history follows you across devices. The UI and the questions are in Japanese.
 
-- Site: https://nnnaanaa.github.io/sysaudit-study-notes/
-- Notes: [au/](au/)
+## Features
 
-## Adding a note
+- **425 past questions**: 午前Ⅱ from 令和7年度 (2025) back to 平成21年度 (2009), 25 per year, each with an explanation
+- **Question modes**: random, not yet answered, wrong last time, and flagged
+- **Year filter**: tick any combination of years to practise
+- **Flags in three colours** (blue, yellow, red): use them however you like, then practise one colour at a time
+- **Outdated-content warnings**: questions whose laws or standards have changed since the exam (e.g. システム監査基準 revised in 2023, ITIL 4, 下請法 → 取適法) show a note before you answer, without giving the answer away
+- **Stats**: overall and per-category / per-year accuracy
+- Keyboard: `1`–`4` to answer, `Enter` for the next question, `B` / `Y` / `R` to toggle flags
+- Light and dark themes
 
-1. Add an `.html` (or `.md`) file, e.g. `au/02-internal-control.html`
-2. Add one line to `DOC_FILES` in [docs.js](docs.js)
+> The explanations were written for this app and are **not official**. The warnings reflect the situation as of December 2026.
 
-```js
-doc("au/02-internal-control.html", "内部統制", "COSO, ITGC, and more"),
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/index.js` | Worker: Access JWT verification and the API |
+| `public/` | Front end (HTML / JS / CSS), served as static assets |
+| `public/img/q/` | Figures for questions that need one |
+| `migrations/` | D1 schema |
+| `seed/data/*.json` | Past questions, one file per year |
+| `scripts/build-seed.mjs` | Builds `seed/questions.sql` from `seed/data/` |
+| `scripts/notices.mjs` | Rules that attach outdated-content warnings |
+| `wrangler.jsonc` | Worker, D1 and Access settings |
+
+### API
+
+All endpoints require a signed-in user.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/me` | Whether you are signed in (never returns the email address) |
+| `GET /api/years` | Years and question counts |
+| `GET /api/next?mode=random\|unanswered\|wrong\|flagged&year=R07,R06&flag=blue,red&category=&exclude=` | Next question (without the answer) |
+| `POST /api/answers` `{ questionId, chosen }` | Grade and record an answer |
+| `POST /api/flags` `{ questionId, color, on }` | Set or clear a flag (`blue` / `yellow` / `red`) |
+| `GET /api/stats` | Stats and flag counts |
+
+## Run locally
+
+Create `.dev.vars` (it is git-ignored) so that local requests count as signed in:
+
+```
+DEV_USER=local-test
 ```
 
-- No build step. Pushing to `main` deploys to GitHub Pages.
-- To preview locally, serve the folder over HTTP (e.g. `python -m http.server`). Opening it via `file://` does not work.
+Then:
 
-## Writing HTML notes
+```
+npm install
+npm run db:init:local
+npm run dev
+```
 
-An HTML note contains **only the body**: no `<html>` or `<head>`, and it starts with an `<h1>` title. The viewer loads it into the page, so navigation, search, the table of contents, dark mode and printing all work as usual. `<h2>` and `<h3>` headings make up the table of contents.
+Open http://localhost:8787.
 
-| Component | Markup |
-| --- | --- |
-| Tags under the title | `<div class="chips"><span class="chip">監査証拠</span></div>` |
-| Callout | `<div class="callout warning"><p>…</p></div>` (`note`, `tip`, `important`, `warning`, `caution`) |
-| Diagram | `<pre><code class="language-mermaid">flowchart LR …</code></pre>` |
-| Flashcards | `<div class="flashcards"><div class="fc"><div class="fc-q">Question</div><div class="fc-a">Answer</div></div></div>` |
-| Tabs | `<div class="tabs"><div data-tab="A">…</div><div data-tab="B">…</div></div>` |
-| Tooltip | `<span data-tip="note">term</span>` |
-| Two columns | `<div class="two">…</div>` |
+## Deploy
 
-The viewer is shared with [cisco-study-notes](https://github.com/nnnaanaa/cisco-study-notes).
+Already set up for `sysaudit.nnnaanaa.com`. To deploy a change:
+
+```
+npm run deploy
+```
+
+Schema changes go in a new file under `migrations/`, then `npx wrangler d1 migrations apply sysaudit-db --remote`.
+
+### First-time setup (for reference)
+
+1. Create the database: `npx wrangler d1 create sysaudit-db`, and put its ID in `wrangler.jsonc`
+2. Load the schema and questions: `npm run db:init:remote`
+3. In Cloudflare Zero Trust:
+   - Add **One-time PIN** as a login method
+   - Add a **self-hosted** Access application for the domain in `routes`, with a policy that allows only your own email address
+   - Copy the application's **Application Audience (AUD) Tag**
+4. Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` under `vars` in `wrangler.jsonc`
+5. `npm run deploy`
+
+`workers.dev` and preview URLs are turned off so that the app can only be reached through Access.
+
+## Adding questions
+
+Each year lives in `seed/data/<year>.json` (e.g. `R07.json`). Copy the question text and choices from IPA's question booklet and the answers from IPA's answer key.
+
+- `answers`: the correct choices from question 1 onwards as one string (e.g. `エエエア…`)
+- `explanation`: the explanation shown after answering
+- `image` / `imageAlt`: for a question that needs its figure, put the image in `public/img/q/` (e.g. `R07-21.png`)
+- `modified`: if you changed the question (e.g. turned a table into text), say how; it is shown after the source
+- `notice`: a per-question warning about outdated content (common cases are handled by the rules in `scripts/notices.mjs`)
+
+Then build the SQL and load it (existing questions are overwritten):
+
+```
+npm run db:questions:local    # local
+npm run db:questions:remote   # production
+```
+
+A new image also needs `npm run deploy`.
+
+## Terms of use for IPA past questions
+
+IPA permits using past questions without permission or fees, on condition that the source is stated (year, season, exam category, time slot and question number) and that any modification is noted. IPA has not given up its copyright. Every question in this app shows its source, and modified questions say how they were changed. See "試験の過去問題の使用方法" in IPA's exam FAQ for details.

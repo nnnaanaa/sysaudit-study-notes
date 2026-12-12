@@ -1,0 +1,19 @@
+{
+  "name": "sysaudit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init:local": "wrangler d1 migrations apply sysaudit-db --local && npm run db:questions:local",
+    "db:init:remote": "wrangler d1 migrations apply sysaudit-db --remote && npm run db:questions:remote",
+    "db:questions:local": "node scripts/build-seed.mjs && wrangler d1 execute sysaudit-db --local --file=seed/questions.sql",
+    "db:questions:remote": "node scripts/build-seed.mjs && wrangler d1 execute sysaudit-db --remote --file=seed/questions.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  }
+}

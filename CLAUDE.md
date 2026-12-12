@@ -2,22 +2,28 @@
 
 ## 概要
 
-`sysaudit-study-notes` は、システム監査技術者試験の勉強ノートをブラウザで閲覧するための静的サイト。GitHub Pages でホストする。ビルドツール・パッケージマネージャ・外部 API は使わない。
+システム監査技術者試験（AU）午前Ⅱの過去問演習アプリ。Cloudflare Workers + Static Assets + D1 で動き、Cloudflare Access（One-time PIN）の内側にある。本番は `sysaudit.nnnaanaa.com`。Worker 名は `sysaudit`、D1 は `sysaudit-db`。
 
 ## 構成
 
-- `index.html` — エントリーポイント。ヘッダー・サイドバー・本文・目次の4ペイン構成。
-- `docs.js` — 資料の一覧（`window.DOC_FILES`）。**資料を追加・削除・名前変更したら、ここを手で1行直す。**
-- `au/` — 資料（HTML の本文だけ、または `.md`）。
-- `js/app.js` — ナビ・検索・ルーティング（`location.hash`）・mermaid の読み込み。
-- `js/components.js` / `css/components.css` — 暗記カード、タブ、囲み、用語の注釈などの部品。
-- `css/style.css` — ライト/ダークテーマ。
+- `src/index.js` — Worker。Access の JWT を `jose` で検証し、`/api/*` を返す。画面のファイルは assets が先に返す。
+- `public/` — 画面（`index.html` / `app.js` / `style.css`）。文字は必ず `textContent` で入れる。
+- `migrations/` — D1 のテーブル定義。変更は新しい番号のファイルを足す。
+- `seed/data/<年度>.json` — 過去問。`scripts/build-seed.mjs` で `seed/questions.sql`（git 管理外）を作る。
+- `scripts/notices.mjs` — 法令・基準が変わった問題に警告を付けるルール。
 
-表示の仕組みは `cisco-study-notes` から流用している。`components.js` には Cisco 向けの部品（設定例、Bridge ID 計算機など）が残っているが、このサイトでは使わない。
+## 守ること
 
-## 注意
+- **メールアドレスを画面・API・ログ・コミットに出さない。** `/api/me` もログイン済みかどうかだけを返す。`.dev.vars` はコミットしない。
+- Access の既存ポリシー（「自分だけ」、bypass-health、homelab-policy）と IdP（Cloudflare、Google）は他のアプリも使っているので変えない。
+- Cloudflare のリソース名に「dojo」を入れない。
+- 警告（notice）は答えが分かる書き方をしない。
+- 過去問を載せるときは出典（年度・期・試験区分・時間区分・問番号）を書き、改変したら `modified` に書く（IPA の利用条件）。
 
-- ローカルで確認するときは HTTP サーバ経由で開く（`file://` では `fetch` が失敗する）。
-- 図は mermaid。縦に長くならないよう `flowchart LR` を基本にする。
-- 内容の確認は、公式の資料（システム監査基準・システム管理基準・IPA の案内）で行う。
-- `docs.js` や CSS・JS を変えたら、`index.html` の `?v=` の数字を1つ上げる（ブラウザのキャッシュで古いナビが残るのを防ぐ）。
+## ハマりどころ
+
+- D1 は SQL に無い番号の値を `bind` するとエラーになる（500）。モードによって使う値が違うときは、渡す値もそろえる。
+- D1 は1文が長すぎると `SQLITE_TOOBIG` になる。シードは1問ずつ INSERT にしている。
+- 変更後は全モード（ランダム・未回答・前回まちがえた・印あり）と、年度・色・分野の絞り込みを `wrangler dev` で確かめる。
+- ローカルは `.dev.vars` の `DEV_USER` でログイン済み扱いになる（`npx wrangler dev --var DEV_USER:local-test` でもよい）。
+- 本番に出すのは `npm run deploy`。D1 の変更は `npx wrangler d1 migrations apply sysaudit-db --remote`。

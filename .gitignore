@@ -1,1 +1,7 @@
+node_modules/
+.wrangler/
+# Local-only settings (contains the dev login identity). Never commit.
+.dev.vars
+# Generated from seed/data/*.json by scripts/build-seed.mjs
+seed/questions.sql
 .claude/

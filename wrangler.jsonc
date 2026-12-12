@@ -1,0 +1,37 @@
+{
+  "name": "sysaudit",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-11",
+
+  // 画面のファイル（HTML/JS/CSS）。API 以外はここから配信される
+  "assets": { "directory": "public" },
+
+  // Access を素通りされないよう、workers.dev とプレビュー URL は使わない
+  // （公開は下の routes の独自ドメインだけ）
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // 公開する URL（Access アプリケーションの宛先と同じにする）
+  "routes": [
+    { "pattern": "sysaudit.nnnaanaa.com", "custom_domain": true }
+  ],
+
+  // 問題と回答履歴のデータベース
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sysaudit-db",
+      "database_id": "61f6fe0b-c82e-4539-ad4d-a45cc25aa385",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "vars": {
+    // Zero Trust のチームドメイン（Access 設定 → App Launcher に表示）
+    "ACCESS_TEAM_DOMAIN": "black-snowflake-8be6.cloudflareaccess.com",
+    // Access アプリケーション（sysaudit）の「Application Audience (AUD) Tag」
+    "ACCESS_AUD": "ce115067d4c0574ea815a947c7acf3ed97a8686adf21dd994c3168278a765122"
+  },
+
+  "observability": { "enabled": true }
+}

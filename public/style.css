@@ -1,0 +1,285 @@
+/* 午前II道場 — SysAudit Study Notes と同じデザイントークン */
+:root {
+  --bg: #f5f6f8; --bg-elevated: #ffffff;
+  --text: #2b2f36; --text-strong: #111418; --text-muted: #6b7280;
+  --border: #e3e5ea; --border-strong: #d4d7de;
+  --accent: #6246ea; --accent-hover: #4b30d1; --accent-soft: #efebff;
+  --code-bg: #f2f3f6; --sidebar-bg: #fafafb; --active-bg: #f0edff; --th-bg: #f6f5fb;
+  --ok: #1a7f4b; --ok-bg: #e8f6ee; --ng: #c2362f; --ng-bg: #fdecea;
+  --warn: #a8650a; --warn-bg: #fff4e0;
+  --flag-red: #d93a32; --flag-yellow: #d49a06; --flag-blue: #2f6fd6;
+  --radius: 10px;
+}
+[data-theme="dark"] {
+  --bg: #0f1115; --bg-elevated: #16181d;
+  --text: #d5d8de; --text-strong: #f4f5f7; --text-muted: #969dab;
+  --border: #292d35; --border-strong: #353a44;
+  --accent: #a893ff; --accent-hover: #c6b9ff; --accent-soft: #231e38;
+  --code-bg: #1d2027; --sidebar-bg: #121419; --active-bg: #221d36; --th-bg: #1c1b26;
+  --ok: #5fd08f; --ok-bg: #16281f; --ng: #ff8a80; --ng-bg: #2e1a1a;
+  --warn: #f0b55a; --warn-bg: #2d2414;
+  --flag-red: #ff7a70; --flag-yellow: #f3c64b; --flag-blue: #74a7ff;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: Inter, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; }
+
+/* ---------- 上部バー ---------- */
+.topbar {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.6rem 1.25rem; background: var(--bg-elevated); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.brand {
+  font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; text-decoration: none; color: var(--text-strong);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.brand:hover { color: var(--accent); }
+.topbar-spacer { margin-left: auto; }
+.theme-toggle {
+  display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0;
+  background: none; border: none; border-radius: 999px; cursor: pointer; color: var(--text-muted);
+  transition: background-color .15s, color .15s;
+}
+.theme-toggle:hover { background: var(--active-bg); color: var(--accent); }
+.theme-toggle .icon-sun { display: none; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+
+/* ---------- 本文 ---------- */
+.content { max-width: 820px; margin: 0 auto; padding: 2.75rem 2.5rem 3rem; line-height: 1.85; }
+.eyebrow { margin: 0 0 0.4rem; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+h1 { font-size: 1.85rem; font-weight: 800; line-height: 1.4; color: var(--text-strong); margin: 0; }
+.lead { margin: 0.6rem 0 1rem; color: var(--text-muted); }
+h2 {
+  font-size: 1.3rem; font-weight: 700; line-height: 1.4; color: var(--text-strong);
+  margin: 2.75rem 0 1.1rem; padding: 0.1rem 0 0.1rem 0.85rem; border-left: 4px solid var(--accent);
+}
+hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.chip { border: 1px solid var(--border); border-radius: 999px; padding: 2px 12px; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+
+.callout { margin: 1.5rem 0; padding: 0.65rem 1.1rem 0.7rem; border-left: 3px solid var(--c); border-radius: 0 8px 8px 0; background: var(--cbg); }
+.callout-warning { --c: var(--warn); --cbg: var(--warn-bg); }
+.callout-title { font-weight: 700; font-size: 0.85rem; color: var(--c); margin-bottom: 0.3rem; letter-spacing: 0.02em; }
+
+/* ---------- ボタン ---------- */
+.quiz-primary, .quiz-secondary {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0.6rem 1.2rem; border-radius: 999px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+[data-theme="dark"] .quiz-primary { color: #16181d; }
+.quiz-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.quiz-secondary { background: transparent; color: var(--accent); }
+.quiz-secondary:hover { background: var(--active-bg); }
+.quiz-link-button {
+  background: none; border: none; padding: 0.4rem 0.2rem; color: var(--text-muted);
+  font-size: 0.86rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.quiz-link-button:hover { color: var(--text-strong); }
+.quiz-small {
+  padding: 0.25rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: transparent;
+  color: var(--accent); font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; justify-self: end;
+}
+.quiz-small:hover { background: var(--accent); color: var(--bg-elevated); }
+
+/* ---------- 成績カード ---------- */
+.quiz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0 0 1.5rem; }
+.quiz-stat { padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--sidebar-bg); }
+.quiz-stat-value { font-size: 1.6rem; font-weight: 800; color: var(--text-strong); line-height: 1.2; }
+.quiz-stat-label { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+
+/* ---------- 出題の設定 ---------- */
+.quiz-setup {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.5rem;
+  padding: 1.25rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-elevated);
+}
+.quiz-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.quiz-field:first-child { flex: 1 1 200px; }
+.quiz-field-label { font-size: 0.8rem; font-weight: 700; color: var(--text-strong); }
+.quiz-select {
+  width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--bg-elevated); color: var(--text); font: inherit; font-size: 0.9rem;
+}
+.quiz-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.quiz-segment { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.quiz-segment label { cursor: pointer; }
+.quiz-segment input { position: absolute; opacity: 0; pointer-events: none; }
+.quiz-segment span { display: block; padding: 0.5rem 0.95rem; font-size: 0.88rem; line-height: 1.6; color: var(--text); border-left: 1px solid var(--border-strong); }
+.quiz-segment label:first-child span { border-left: none; }
+.quiz-segment input:checked + span { background: var(--accent); color: var(--bg-elevated); font-weight: 700; }
+.quiz-segment input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* 年度のチェックボックス */
+.quiz-setup .quiz-years { flex: 1 1 100%; margin: 0; padding: 0; border: none; min-width: 0; }
+.quiz-years-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0; margin-bottom: 0.35rem; width: 100%; }
+.quiz-years-count { font-size: 0.8rem; color: var(--text-muted); margin-right: auto; }
+.quiz-years-groups { display: grid; gap: 0.6rem; }
+.quiz-years-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.quiz-years-era { font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); width: 2.5rem; padding: 0; border: none; background: none; cursor: pointer; text-align: left; }
+.quiz-years-era:hover { color: var(--accent); text-decoration: underline; }
+.quiz-year-check { cursor: pointer; position: relative; }
+.quiz-year-check input { position: absolute; opacity: 0; pointer-events: none; }
+.quiz-year-check span {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border: 1px solid var(--border-strong);
+  border-radius: 999px; font-size: 0.85rem; color: var(--text); background: var(--bg-elevated); font-variant-numeric: tabular-nums;
+}
+.quiz-year-check span::before { content: ""; width: 0.8rem; height: 0.8rem; border: 1.5px solid var(--border-strong); border-radius: 3px; box-sizing: border-box; }
+.quiz-year-check input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--text-strong); font-weight: 700; }
+.quiz-year-check input:checked + span::before { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 2px var(--bg-elevated); }
+.quiz-year-check input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quiz-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- 分野別・年度別 ---------- */
+.quiz-breakdown-list { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.5rem; }
+.quiz-breakdown-row {
+  display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr 10.5rem auto; align-items: center; gap: 0.75rem;
+  padding: 0.55rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elevated);
+}
+.quiz-breakdown-name { font-weight: 700; color: var(--text-strong); font-size: 0.9rem; }
+.quiz-breakdown-bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.quiz-breakdown-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.quiz-breakdown-row.is-low .quiz-breakdown-fill { background: var(--ng); }
+.quiz-breakdown-row.is-full .quiz-breakdown-fill { background: var(--ok); }
+.quiz-breakdown-num { font-size: 0.84rem; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quiz-breakdown-row.is-low .quiz-breakdown-rate { color: var(--ng); font-weight: 700; }
+.quiz-breakdown-rate, .quiz-breakdown-progress { display: block; }
+.quiz-breakdown-progress { font-size: 0.76rem; }
+.quiz-breakdown-empty { color: var(--text-muted); font-size: 0.9rem; }
+
+/* ---------- 出題中 ---------- */
+.quiz-top { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.quiz-count { font-weight: 800; color: var(--text-strong); font-size: 1rem; }
+.quiz-scope { color: var(--text-muted); font-size: 0.85rem; }
+.quiz-running-score { margin-left: auto; color: var(--text-muted); font-weight: 700; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+
+.quiz-card { padding: 1.5rem; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-elevated); }
+.quiz-origin { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.quiz-year {
+  display: inline-flex; align-items: center; padding: 0.1rem 0.7rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; font-weight: 700;
+}
+/* 印（赤・黄・青） */
+[data-color="red"] { --fc: var(--flag-red); }
+[data-color="yellow"] { --fc: var(--flag-yellow); }
+[data-color="blue"] { --fc: var(--flag-blue); }
+.quiz-flags { margin-left: auto; display: inline-flex; align-items: center; gap: 0.35rem; }
+.quiz-flag {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.quiz-flag:hover { color: var(--text-strong); border-color: var(--fc); }
+/* 出題画面の印は色の丸だけ（文字なし） */
+.quiz-flags .quiz-flag { width: 2rem; height: 2rem; padding: 0; justify-content: center; }
+.quiz-flags .quiz-flag .quiz-flag-dot { width: 0.85rem; height: 0.85rem; }
+.quiz-flag-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 2px solid var(--fc); box-sizing: border-box; }
+.quiz-flag.is-on { border-color: var(--fc); color: var(--fc); background: color-mix(in srgb, var(--fc) 12%, transparent); }
+.quiz-flag.is-on .quiz-flag-dot, .quiz-flag-check input:checked + span .quiz-flag-dot { background: var(--fc); }
+.quiz-flag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.5rem; }
+.quiz-flag-filter[hidden] { display: none; }
+.quiz-flag-filter-label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-right: 0.15rem; }
+.quiz-flag-check { cursor: pointer; position: relative; }
+.quiz-flag-check input { position: absolute; opacity: 0; pointer-events: none; }
+.quiz-flag-check span {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; border: 1px solid var(--border-strong);
+  border-radius: 999px; font-size: 0.82rem; color: var(--text-muted);
+}
+.quiz-flag-check b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.quiz-flag-check input:checked + span { border-color: var(--fc); color: var(--text-strong); font-weight: 700; background: color-mix(in srgb, var(--fc) 12%, transparent); }
+.quiz-flag-check input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quiz-source { font-size: 0.75rem; color: var(--text-muted); margin-top: 1rem; }
+.quiz-source:empty { display: none; }
+/* 問題文：太字をやめ，行間と字間をとり，1行を長くしすぎない。
+   和文・英数字とも Noto Sans JP でそろえる（Inter と混ざると字面がちぐはぐになる） */
+.quiz-question {
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-size: 1.08rem; font-weight: 500; color: var(--text); line-height: 1.95; letter-spacing: 0.04em;
+  max-width: 42em; margin: 0 0 1.5rem; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.quiz-notice { margin: 0 0 1rem; padding: 0.6rem 0.85rem; background: var(--warn-bg); border: 1px solid var(--warn); border-left-width: 4px; border-radius: 8px; font-size: 0.9rem; line-height: 1.6; }
+.quiz-notice-title { display: block; font-weight: 700; color: var(--warn); margin-bottom: 0.15rem; }
+.quiz-figure { margin: 0 0 1.25rem; padding: 0.75rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+.quiz-figure img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.quiz-choice-text { white-space: pre-line; font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; letter-spacing: 0.03em; line-height: 1.75; }
+
+.quiz-choices { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.quiz-choice {
+  display: flex; align-items: flex-start; gap: 0.8rem; width: 100%; padding: 0.8rem 1rem;
+  border: 1.5px solid var(--border-strong); border-radius: 10px; background: var(--bg-elevated); color: var(--text);
+  font-size: 0.97rem; line-height: 1.6; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.quiz-choice:hover:not(:disabled) { border-color: var(--accent); background: var(--active-bg); }
+.quiz-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quiz-choice:disabled { cursor: default; }
+.quiz-choice-key {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+  border-radius: 6px; background: var(--code-bg); color: var(--text-muted); font-size: 0.82rem; font-weight: 700;
+}
+.quiz-choice.is-correct { border-color: var(--ok); background: var(--ok-bg); color: var(--text-strong); }
+.quiz-choice.is-correct .quiz-choice-key { background: var(--ok); color: #fff; }
+.quiz-choice.is-wrong { border-color: var(--ng); background: var(--ng-bg); color: var(--text-strong); }
+.quiz-choice.is-wrong .quiz-choice-key { background: var(--ng); color: #fff; }
+.quiz-choice:disabled:not(.is-correct):not(.is-wrong) { opacity: 0.55; }
+
+.quiz-feedback { margin-top: 1.25rem; padding: 1rem 1.1rem; border-radius: 10px; border-left: 4px solid var(--border-strong); background: var(--sidebar-bg); }
+.quiz-feedback.is-correct { border-left-color: var(--ok); background: var(--ok-bg); }
+.quiz-feedback.is-wrong { border-left-color: var(--ng); background: var(--ng-bg); }
+.quiz-verdict { font-weight: 800; font-size: 1.05rem; margin-bottom: 0.25rem; }
+.quiz-feedback.is-correct .quiz-verdict { color: var(--ok); }
+.quiz-feedback.is-wrong .quiz-verdict { color: var(--ng); }
+.quiz-answer-line { font-weight: 700; color: var(--text-strong); margin: 0 0 0.35rem; }
+/* 解説：問題文と同じく，フォントをそろえ，行間・字間をとり，1行を長くしすぎない */
+.quiz-explain {
+  margin: 0.35rem 0 0; max-width: 42em;
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-size: 1rem; font-weight: 400; color: var(--text); line-height: 1.95; letter-spacing: 0.04em;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.quiz-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.quiz-result-actions { justify-content: flex-start; margin: 1.5rem 0 1rem; }
+.quiz-hint { margin-top: 1.5rem; font-size: 0.78rem; color: var(--text-muted); }
+
+.quiz-result { padding: 1.5rem; border: 1px solid var(--border-strong); border-radius: 14px; text-align: center; background: var(--sidebar-bg); }
+.quiz-result-num { font-size: 3rem; font-weight: 800; color: var(--accent); line-height: 1.2; }
+.quiz-result-total { font-size: 1.1rem; font-weight: 700; color: var(--text-strong); }
+.quiz-result-message { margin: 0.75rem 0 0; }
+
+/* ---------- スマホ ---------- */
+@media (max-width: 700px) {
+  .topbar { padding: 0.6rem 0.9rem; }
+  .content { padding: 1.75rem 1.1rem 2.5rem; font-size: 0.97rem; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.25rem; }
+  .quiz-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quiz-card { padding: 1.1rem; }
+  .quiz-question { font-size: 1rem; line-height: 1.85; }
+  .quiz-explain { font-size: 0.95rem; line-height: 1.85; }
+  .quiz-setup .quiz-primary { width: 100%; }
+  /* 出題の選択肢はスマホでは 2×2 に並べる */
+  .quiz-setup .quiz-field { width: 100%; }
+  .quiz-segment { display: grid; grid-template-columns: 1fr 1fr; }
+  .quiz-segment span { text-align: center; }
+  .quiz-segment label:nth-child(odd) span { border-left: none; }
+  .quiz-segment label:nth-child(n+3) span { border-top: 1px solid var(--border-strong); }
+}
+@media (max-width: 640px) {
+  .quiz-breakdown-row { grid-template-columns: 1fr auto; gap: 0.4rem 0.75rem; }
+  .quiz-breakdown-bar { grid-area: 2 / 1 / auto / -1; }
+  .quiz-breakdown-num { grid-area: 3 / 1; white-space: normal; }
+  .quiz-breakdown-row > .quiz-small { grid-area: 1 / 2; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .quiz-hint { display: none; }
+  .quiz-select { font-size: 16px; }
+}

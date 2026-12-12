@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>システム監査技術者試験 過去問道場</title>
+  <!-- テーマを描画前に決める（ちらつき防止） -->
+  <script>
+    (function () {
+      var t = localStorage.getItem("sysaudit-theme");
+      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">システム監査技術者試験 過去問道場</a>
+    <span class="topbar-spacer"></span>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="テーマを切り替える">
+      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+    </button>
+  </header>
+
+  <main class="content">
+    <p class="eyebrow">情報処理技術者試験（高度試験）</p>
+    <h1>システム監査技術者試験 過去問道場</h1>
+    <div class="chips">
+      <span class="chip">高度試験（AU）</span><span class="chip">午前II・四肢択一</span>
+    </div>
+    <hr>
+
+    <!-- ===== 出題の設定（ホーム） ===== -->
+    <section id="home">
+      <div class="quiz-stats" id="stats-cards"></div>
+
+      <div class="quiz-setup">
+        <fieldset class="quiz-field quiz-years">
+          <legend class="quiz-years-head">
+            <span class="quiz-field-label">年度</span>
+            <span class="quiz-years-count" id="years-count"></span>
+            <button class="quiz-small" id="years-all" type="button">すべて選ぶ</button>
+            <button class="quiz-small" id="years-none" type="button">すべて外す</button>
+          </legend>
+          <div class="quiz-years-groups" id="years"></div>
+        </fieldset>
+        <div class="quiz-field">
+          <span class="quiz-field-label">出題</span>
+          <div class="quiz-segment" role="radiogroup">
+            <label><input type="radio" name="mode" value="random" checked><span>ランダム</span></label>
+            <label><input type="radio" name="mode" value="unanswered"><span>未回答</span></label>
+            <label><input type="radio" name="mode" value="wrong"><span>前回まちがえた</span></label>
+            <label><input type="radio" name="mode" value="flagged"><span id="mode-flagged">印あり</span></label>
+          </div>
+          <!-- 「印あり」を選んだときだけ出す：どの色の印を対象にするか -->
+          <div class="quiz-flag-filter" id="flag-filter" role="group" aria-label="対象にする印の色" hidden>
+            <span class="quiz-flag-filter-label">対象の印</span>
+            <label class="quiz-flag-check" data-color="blue"><input type="checkbox" value="blue" checked><span><i class="quiz-flag-dot"></i>青<b id="flag-count-blue"></b></span></label>
+            <label class="quiz-flag-check" data-color="yellow"><input type="checkbox" value="yellow" checked><span><i class="quiz-flag-dot"></i>黄<b id="flag-count-yellow"></b></span></label>
+            <label class="quiz-flag-check" data-color="red"><input type="checkbox" value="red" checked><span><i class="quiz-flag-dot"></i>赤<b id="flag-count-red"></b></span></label>
+          </div>
+        </div>
+        <button class="quiz-primary" id="start" type="button">はじめる</button>
+      </div>
+
+      <h2>分野別の正答率</h2>
+      <ul class="quiz-breakdown-list" id="by-category"></ul>
+
+      <h2>年度別の正答率</h2>
+      <ul class="quiz-breakdown-list" id="by-year"></ul>
+    </section>
+
+    <!-- ===== 出題中 ===== -->
+    <section id="quiz" hidden>
+      <div class="quiz-top">
+        <span class="quiz-count" id="q-count"></span>
+        <span class="quiz-scope" id="q-scope"></span>
+        <span class="quiz-running-score" id="q-score"></span>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-origin">
+          <span class="quiz-year" id="q-year"></span>
+          <span class="chip" id="q-category"></span>
+          <!-- 印は赤・黄・青の3種類。1問に何色でも付けられ，「印あり」で色ごとに解き直せる -->
+          <div class="quiz-flags" role="group" aria-label="印（青・黄・赤）" title="苦手・あとで調べる・重要 など，好きな意味で使い分けられます。「印あり」で色ごとに解き直せます">
+            <button class="quiz-flag" type="button" data-color="blue" aria-pressed="false" aria-label="青の印" title="青の印（B）"><i class="quiz-flag-dot"></i></button>
+            <button class="quiz-flag" type="button" data-color="yellow" aria-pressed="false" aria-label="黄の印" title="黄の印（Y）"><i class="quiz-flag-dot"></i></button>
+            <button class="quiz-flag" type="button" data-color="red" aria-pressed="false" aria-label="赤の印" title="赤の印（R）"><i class="quiz-flag-dot"></i></button>
+          </div>
+        </div>
+        <p class="quiz-notice" id="q-notice" role="note" hidden><span class="quiz-notice-title">⚠ 現在の法令・基準との違い</span><span id="q-notice-text"></span></p>
+        <p class="quiz-question" id="q-body"></p>
+        <figure class="quiz-figure" id="q-figure" hidden><img id="q-image" alt=""></figure>
+        <ol class="quiz-choices" id="q-choices"></ol>
+
+        <div class="quiz-feedback" id="feedback" hidden>
+          <div class="quiz-verdict" id="verdict"></div>
+          <p class="quiz-answer-line" id="answer-line"></p>
+          <p class="quiz-explain" id="explanation"></p>
+        </div>
+
+        <div class="quiz-actions">
+          <button class="quiz-link-button" id="quit" type="button">終了して成績を見る</button>
+          <button class="quiz-primary" id="next" type="button" hidden>次の問題 →</button>
+        </div>
+        <div class="quiz-source" id="q-source"></div>
+      </div>
+      <p class="quiz-hint">キーボード: 1〜4 で回答、Enter で次の問題、B・Y・R で青・黄・赤の印を付ける／外す</p>
+    </section>
+
+    <!-- ===== 問題がないとき ===== -->
+    <section id="empty" hidden>
+      <div class="quiz-result">
+        <div class="quiz-result-num">🎉</div>
+        <div class="quiz-result-total" id="empty-title">条件に合う問題がありません</div>
+        <p class="quiz-result-message" id="empty-message"></p>
+      </div>
+      <div class="quiz-actions quiz-result-actions">
+        <button class="quiz-secondary" id="back" type="button">← 戻る</button>
+      </div>
+    </section>
+
+    <div class="callout callout-warning" id="error" hidden>
+      <div class="callout-title">エラー</div>
+      <div id="error-text"></div>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
