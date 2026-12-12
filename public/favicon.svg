@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- システム監査技術者試験（AU）のファビコン。文字はフォントに頼らずパスで描く -->
+  <rect width="64" height="64" rx="14" fill="#6246ea"/>
+  <g fill="#fff" transform="translate(0 1)">
+    <!-- A -->
+    <path fill-rule="evenodd" d="M6 48 L15.5 14 H21.5 L31 48 H24 L22.2 41.5 H14.8 L13 48 Z M16.4 35.5 H20.6 L18.5 27.5 Z"/>
+    <!-- U -->
+    <path d="M35 14 H42 V36 A4.5 4.5 0 0 0 51 36 V14 H58 V36 A11.5 11.5 0 0 1 35 36 Z"/>
+  </g>
+</svg>
