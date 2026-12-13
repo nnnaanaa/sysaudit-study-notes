@@ -185,6 +185,7 @@ async function loadNext() {
   if (q.image) { $("q-image").src = q.image; $("q-image").alt = q.imageAlt ?? "問題の図"; }
   else $("q-image").removeAttribute("src");
 
+  $("q-choices").classList.remove("is-answered");
   $("q-choices").replaceChildren(
     ...q.choices.map((text, i) => {
       const li = el("li");
@@ -193,7 +194,17 @@ async function loadNext() {
       btn.dataset.label = LABELS[i];
       btn.append(el("span", "quiz-choice-key", LABELS[i]), el("span", "quiz-choice-text", text));
       btn.addEventListener("click", () => answer(LABELS[i]));
-      li.append(btn);
+      // 不適だと思った選択肢に取り消し線を引く（回答とは別。もう一度押すと戻る）
+      const strike = el("button", "quiz-strike");
+      strike.type = "button";
+      strike.dataset.label = LABELS[i];
+      strike.setAttribute("aria-pressed", "false");
+      strike.setAttribute("aria-label", `${LABELS[i]}を消す`);
+      strike.title = `${LABELS[i]}に取り消し線を引く（Shift+${i + 1}）`;
+      strike.append(el("span", "quiz-strike-icon", "×"));
+      strike.addEventListener("click", () => toggleStrike(i));
+      li.className = "quiz-choice-row";
+      li.append(btn, strike);
       return li;
     })
   );
@@ -259,12 +270,25 @@ function updateFlagFilter() {
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", updateFlagFilter);
 }
 
+// ---------- 取り消し線 ----------
+function toggleStrike(i) {
+  if (answered) return;
+  const row = $("q-choices").children[i];
+  if (!row) return;
+  const on = !row.classList.contains("is-struck");
+  row.classList.toggle("is-struck", on);
+  const strike = row.querySelector(".quiz-strike");
+  strike.setAttribute("aria-pressed", String(on));
+  strike.setAttribute("aria-label", on ? `${LABELS[i]}の取り消し線を外す` : `${LABELS[i]}を消す`);
+}
+
 // ---------- 回答 ----------
 async function answer(chosen) {
   if (answered) return;
   answered = true;
   const buttons = document.querySelectorAll(".quiz-choice");
   buttons.forEach((b) => (b.disabled = true));
+  $("q-choices").classList.add("is-answered"); // 回答したら取り消しボタンは隠す
 
   const r = await api("/api/answers", {
     method: "POST",
@@ -324,6 +348,13 @@ document.addEventListener("keydown", (e) => {
   const color = { r: "red", y: "yellow", b: "blue" }[e.key.toLowerCase()];
   if (color) {
     toggleFlag(color);
+    return;
+  }
+  // Shift+1〜4 で取り消し線（キー配列によらないよう e.code で見る）
+  const d = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+  if (e.shiftKey && d) {
+    e.preventDefault();
+    toggleStrike(Number(d[1]) - 1);
     return;
   }
   const i = "1234".indexOf(e.key);

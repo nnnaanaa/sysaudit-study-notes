@@ -218,6 +218,22 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
   border: 1.5px solid var(--border-strong); border-radius: 10px; background: var(--bg-elevated); color: var(--text);
   font-size: 0.97rem; line-height: 1.6; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s;
 }
+/* 取り消し線（不適な選択肢を消す） */
+.quiz-choice-row { position: relative; }
+.quiz-choice-row .quiz-choice { padding-right: 3.25rem; }
+.quiz-strike {
+  position: absolute; top: 50%; right: 0.6rem; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: 1.15rem; line-height: 1; cursor: pointer;
+}
+.quiz-strike:hover { color: var(--ng); border-color: var(--border-strong); background: var(--bg); }
+.quiz-strike:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.quiz-choice-row.is-struck .quiz-choice-text { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--ng); }
+.quiz-choice-row.is-struck .quiz-choice { opacity: 0.45; }
+.quiz-choice-row.is-struck .quiz-strike { color: var(--ng); }
+.quiz-choices.is-answered .quiz-strike { display: none; }
+.quiz-choices.is-answered .quiz-choice { padding-right: 1rem; }
 .quiz-choice:hover:not(:disabled) { border-color: var(--accent); background: var(--active-bg); }
 .quiz-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .quiz-choice:disabled { cursor: default; }
