@@ -342,7 +342,26 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
 .search-item-where { color: var(--text-muted); font-size: 0.75rem; }
 .search-item-body { grid-column: 1; margin: 0; font-size: 0.88rem; line-height: 1.7; color: var(--text); }
 .search-item .quiz-small { grid-column: 2; grid-row: 1 / span 3; }
-.mistake-trap { grid-column: 1; margin: 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; }
+.mistake-cats { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--text-muted); }
+.mistake-cats:empty { display: none; }
+.mistake-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elevated); overflow: hidden; }
+.mistake-list:empty { display: none; }
+.mistake-row + .mistake-row { border-top: 1px solid var(--border); }
+.mistake-row.is-extra { display: none; }
+.mistake-list.is-open .mistake-row.is-extra { display: block; }
+.mistake-btn { display: grid; grid-template-columns: 8.5em 1fr auto 7.5em; gap: 0.75rem; align-items: center; width: 100%; padding: 0.5rem 0.9rem; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.mistake-btn:hover, .mistake-btn:focus-visible { background: var(--accent-soft); }
+.mistake-id { font-weight: 700; color: var(--text-strong); white-space: nowrap; }
+.mistake-cat { color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mistake-count { color: var(--ng); font-size: 0.78rem; white-space: nowrap; }
+.mistake-trap { color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; text-align: right; }
+.mistake-more { display: block; margin: 0.4rem auto 0; padding: 0.25rem 0.9rem; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.82rem; cursor: pointer; }
+@media (max-width: 560px) {
+  .mistake-btn { grid-template-columns: 1fr auto; gap: 0.1rem 0.6rem; }
+  .mistake-cat { grid-column: 1; grid-row: 2; }
+  .mistake-count { grid-column: 2; grid-row: 1; }
+  .mistake-trap { grid-column: 2; grid-row: 2; }
+}
 
 /* ---------- グラフ ---------- */
 .chart-section { margin: 1rem 0 1.5rem; }

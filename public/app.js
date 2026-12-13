@@ -1122,33 +1122,55 @@ function historyText(h) {
 
 // ---------- よく引っかかる問題 ----------
 let mistakeIds = [];
+const MISTAKES_SHOWN = 5;
+let mistakesOpen = false;
 async function loadMistakes() {
   const r = await api("/api/mistakes");
-  mistakeIds = r.results.map((x) => x.id);
-  $("mistakes-summary").textContent = r.results.length ? `${r.results.length} 問` : "まだありません。まちがえた問題がここに集まります。";
-  $("mistakes-solve").hidden = !r.results.length;
+  const list = r.results;
+  mistakeIds = list.map((x) => x.id);
+  const repeat = list.filter((x) => x.wrong >= 2).length;
+  $("mistakes-summary").textContent = list.length
+    ? `${list.length} 問${repeat ? `（うち2回以上まちがい ${repeat} 問）` : ""}`
+    : "まだありません。まちがえた問題がここに集まります。";
+  $("mistakes-solve").hidden = !list.length;
+
+  // 分野ごとの問題数（多い順）
+  const cats = new Map();
+  for (const x of list) if (x.category) cats.set(x.category, (cats.get(x.category) || 0) + 1);
+  $("mistakes-cats").textContent = cats.size
+    ? "分野：" + [...cats].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join("／")
+    : "";
+
   $("mistakes").replaceChildren(
-    ...r.results.map((x) => {
-      const li = el("li", "search-item");
-      const head = el("div", "search-item-head");
-      head.append(el("span", "search-item-title", `${yearLabel(x.year)} 問${x.no}`));
-      if (x.category) head.append(el("span", "chip", x.category));
-      head.append(el("span", "search-item-last is-ng", `${x.attempts}回中 ${x.wrong}回まちがい`));
-      if (x.last) head.append(el("span", "search-item-last is-ok", "前回 ○"));
-      const body = el("p", "search-item-body", x.body.length > 90 ? `${x.body.slice(0, 90)}…` : x.body);
-      li.append(head, body);
-      if (x.trap) {
-        const t = x.trap.text.length > 50 ? `${x.trap.text.slice(0, 50)}…` : x.trap.text;
-        li.append(el("p", "mistake-trap", `引っかかりやすい選択肢：${x.trap.label}「${t}」（${x.trap.count}回）`));
-      }
-      const btn = el("button", "quiz-small", "解く");
+    ...list.map((x, i) => {
+      const li = el("li", "mistake-row");
+      if (i >= MISTAKES_SHOWN) li.classList.add("is-extra");
+      const btn = el("button", "mistake-btn");
       btn.type = "button";
+      btn.title = x.body;
+      btn.append(
+        el("span", "mistake-id", `${yearLabel(x.year)} 問${x.no}`),
+        el("span", "mistake-cat", x.category || ""),
+        el("span", "mistake-count", `${x.wrong}/${x.attempts} まちがい`),
+        el("span", "mistake-trap", x.trap ? `${x.trap.label} を選びがち` : ""),
+      );
       btn.addEventListener("click", () => startList([x.id], "よく引っかかる問題"));
       li.append(btn);
       return li;
-    })
+    }),
   );
+  renderMistakesMore(list.length);
 }
+function renderMistakesMore(n) {
+  const more = $("mistakes-more");
+  more.hidden = n <= MISTAKES_SHOWN;
+  more.textContent = mistakesOpen ? "閉じる" : `残り ${n - MISTAKES_SHOWN} 問を表示`;
+  $("mistakes").classList.toggle("is-open", mistakesOpen);
+}
+$("mistakes-more").addEventListener("click", () => {
+  mistakesOpen = !mistakesOpen;
+  renderMistakesMore(mistakeIds.length);
+});
 $("mistakes-solve").addEventListener("click", () => {
   if (mistakeIds.length) startList(mistakeIds, "よく引っかかる問題");
 });
