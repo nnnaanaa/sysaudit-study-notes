@@ -28,7 +28,7 @@ function showError(text) {
 }
 
 function show(section) {
-  for (const id of ["home", "quiz", "empty", "exam-result"]) $(id).hidden = id !== section;
+  for (const id of ["home", "quiz", "empty", "exam-result", "glossary"]) $(id).hidden = id !== section;
   $("error").hidden = true;
   window.scrollTo({ top: 0 });
 }
@@ -82,6 +82,7 @@ async function loadHome() {
   loadProgress(s.byCategory.map((c) => c.name)).catch((e) => console.error(e));
   loadGoal().catch((e) => console.error(e));
   loadMistakes().catch((e) => console.error(e));
+  loadFrequent().catch((e) => console.error(e));
   // 検索結果の「前回 ○×」を最新にする
   if (lastSearch && $("search-input").value.trim()) runSearch().catch((e) => console.error(e));
   renderBreakdown($("by-category"), s.byCategory, "category");
@@ -197,6 +198,13 @@ function renderQuestion(q, onChoose = answer) {
   $("q-category").textContent = q.category ?? "";
   $("q-category").hidden = !q.category;
   $("q-source").textContent = q.source ? `出典：${q.source}` : "";
+  // 何度も出ている問題は回数を出す（模試では出さない）
+  const reps = exam ? [] : q.repeats ?? [];
+  $("q-repeat").hidden = reps.length < 2;
+  $("q-repeat").textContent = `よく出る ${reps.length}回`;
+  $("q-repeat").title = reps.map((id) => shortQ(id)).join("，");
+  $("repeat-line").hidden = true;
+  $("q-terms").hidden = true;
   $("q-body").textContent = q.body;
   // 出題当時と今とで法令や基準が変わっている問題は注意書きを出す
   $("q-notice").hidden = !q.notice;
@@ -415,6 +423,8 @@ async function answer(chosen) {
   $("speak-explain").hidden = !(r.explanation && hasAudio(current.id));
   $("answer-history").textContent = historyText(r.history);
   $("answer-history").hidden = !$("answer-history").textContent;
+  renderRepeatLine(current);
+  renderQuestionTerms(current).catch((e) => console.error(e));
   fb.hidden = false;
 
   $("q-score").textContent = `正解 ${session.correct}/${session.count}`;
@@ -1259,3 +1269,187 @@ async function init() {
 }
 
 init().catch((e) => console.error(e));
+
+// ---------- よく出る問題 ----------
+// 'R03-05' → '令和3年度 問5'
+function shortQ(id) {
+  const [y, n] = id.split("-");
+  return `${yearLabel(y)} 問${Number(n)}`;
+}
+
+// 回答後：同じ問題が出たほかの年度
+function renderRepeatLine(q) {
+  const others = (q.repeats ?? []).filter((id) => id !== q.id);
+  const line = $("repeat-line");
+  line.hidden = exam != null || !others.length;
+  line.textContent = others.length ? `同じ問題が ${others.map(shortQ).join("，")} にも出ています（全${others.length + 1}回）` : "";
+}
+
+const FREQUENT_SHOWN = 5;
+let frequentOpen = false;
+let frequentIds = [];
+async function loadFrequent() {
+  const { groups } = await api("/api/frequent");
+  frequentIds = groups.map((g) => g.latest.id);
+  const total = groups.reduce((n, g) => n + g.count, 0);
+  $("frequent-summary").textContent = groups.length
+    ? `${groups.length} 問が2回以上出ています（のべ ${total} 問）`
+    : "";
+  $("frequent-solve").hidden = !groups.length;
+  $("frequent").replaceChildren(
+    ...groups.map((g, i) => {
+      const li = el("li", "mistake-row");
+      if (i >= FREQUENT_SHOWN) li.classList.add("is-extra");
+      const btn = el("button", "mistake-btn frequent-btn");
+      btn.type = "button";
+      const last = el("span", "mistake-trap", g.last == null ? "未回答" : g.last ? "前回 ○" : "前回 ×");
+      if (g.last != null) last.classList.add(g.last ? "is-ok" : "is-ng");
+      btn.append(
+        el("span", "mistake-id", shortQ(g.latest.id)),
+        el("span", "mistake-cat", g.latest.category || ""),
+        el("span", "frequent-count", `${g.count}回`),
+        last,
+      );
+      btn.addEventListener("click", () => startList([g.latest.id], "よく出る問題"));
+      li.append(btn);
+      return li;
+    }),
+  );
+  const more = $("frequent-more");
+  more.hidden = groups.length <= FREQUENT_SHOWN;
+  more.textContent = frequentOpen ? "閉じる" : `残り ${groups.length - FREQUENT_SHOWN} 問を表示`;
+  $("frequent").classList.toggle("is-open", frequentOpen);
+}
+$("frequent-more").addEventListener("click", () => {
+  frequentOpen = !frequentOpen;
+  $("frequent").classList.toggle("is-open", frequentOpen);
+  $("frequent-more").textContent = frequentOpen ? "閉じる" : `残り ${frequentIds.length - FREQUENT_SHOWN} 問を表示`;
+});
+$("frequent-solve").addEventListener("click", () => {
+  if (frequentIds.length) startList(frequentIds, "よく出る問題（多い順）");
+});
+
+// ---------- 用語集 ----------
+let glossaryData = null;     // { terms: [...] }
+let termsByQuestion = null;  // 問題 ID → その問題が中心の用語
+let glossaryCat = "";
+let glossaryReturn = "home";
+
+async function loadGlossary() {
+  if (glossaryData) return glossaryData;
+  glossaryData = await api("/api/glossary");
+  termsByQuestion = new Map();
+  for (const t of glossaryData.terms) {
+    for (const q of t.questions) {
+      if (!q.main) continue;
+      if (!termsByQuestion.has(q.id)) termsByQuestion.set(q.id, []);
+      termsByQuestion.get(q.id).push(t.term);
+    }
+  }
+  return glossaryData;
+}
+
+// 回答後：この問題に出てくる用語（押すと用語集で開く）
+async function renderQuestionTerms(q) {
+  await loadGlossary();
+  if (current !== q) return;
+  const terms = termsByQuestion.get(q.id) ?? [];
+  const box = $("q-terms");
+  box.hidden = exam != null || !terms.length;
+  box.replaceChildren(
+    el("span", "quiz-terms-label", "用語："),
+    ...terms.map((name) => {
+      const b = el("button", "quiz-term", name);
+      b.type = "button";
+      b.addEventListener("click", () => openGlossary(name));
+      return b;
+    }),
+  );
+}
+
+async function openGlossary(term) {
+  const from = ["quiz", "exam-result", "home"].find((id) => !$(id).hidden);
+  if (from) glossaryReturn = from;
+  await loadGlossary();
+  if (term) {
+    $("glossary-search").value = "";
+    glossaryCat = "";
+  }
+  renderGlossary(term);
+  show("glossary");
+  if (term) {
+    const d = [...document.querySelectorAll("#glossary-list details")].find((x) => x.dataset.term === term);
+    if (d) {
+      d.open = true;
+      d.scrollIntoView({ block: "start" });
+    }
+  }
+}
+
+function renderGlossary() {
+  const terms = glossaryData.terms;
+  const cats = [...new Set(terms.map((t) => t.category))];
+  $("glossary-cats").replaceChildren(
+    ...["", ...cats].map((c) => {
+      const b = el("button", "glossary-cat", c || "すべて");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(c === glossaryCat));
+      b.addEventListener("click", () => {
+        glossaryCat = c;
+        renderGlossary();
+      });
+      return b;
+    }),
+  );
+  const words = $("glossary-search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = terms.filter(
+    (t) => (!glossaryCat || t.category === glossaryCat) &&
+      words.every((w) => (t.term + " " + t.description).toLowerCase().includes(w)),
+  );
+  $("glossary-count").textContent = `${shown.length} 語`;
+  $("glossary-list").replaceChildren(...shown.map(termEntry));
+}
+
+function termEntry(t) {
+  const d = el("details", "term");
+  d.dataset.term = t.term;
+  const main = t.questions.filter((q) => q.main).map((q) => q.id);
+  const other = t.questions.filter((q) => !q.main).map((q) => q.id);
+  const sum = el("summary", "term-summary");
+  sum.append(el("span", "term-name", t.term), el("span", "chip", t.category), el("span", "term-count", `${main.length || other.length}問`));
+  d.append(sum, el("p", "term-desc", t.description));
+  const list = (label, ids) => {
+    if (!ids.length) return null;
+    const box = el("div", "term-qs");
+    box.append(el("span", "term-qs-label", label));
+    for (const id of ids) {
+      const b = el("button", "term-q", shortQ(id));
+      b.type = "button";
+      b.addEventListener("click", () => {
+        if (exam) return; // 模試の途中は移らない
+        startList([id], `用語集：${t.term}`);
+      });
+      box.append(b);
+    }
+    return box;
+  };
+  const a = list("この用語が中心の問題", main);
+  const b = list("解説などに出てくる問題", other);
+  if (a) d.append(a);
+  if (b) d.append(b);
+  const ids = main.length ? main : other;
+  if (ids.length > 1 && !exam) {
+    const solve = el("button", "quiz-small term-solve", `この用語の問題を解く（${ids.length}問）`);
+    solve.type = "button";
+    solve.addEventListener("click", () => startList(ids, `用語集：${t.term}`));
+    d.append(solve);
+  }
+  return d;
+}
+
+$("open-glossary").addEventListener("click", () => openGlossary().catch((e) => showError(e.message)));
+$("glossary-search").addEventListener("input", () => renderGlossary());
+$("glossary-back").addEventListener("click", () => {
+  if (glossaryReturn === "home") loadHome().catch((e) => console.error(e));
+  show(glossaryReturn);
+});

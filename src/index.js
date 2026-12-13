@@ -33,7 +33,8 @@ const FLAG_COLORS = ["red", "yellow", "blue"];
 
 // 問題に付ける「この人の」情報（印とメモ）。?1 はユーザー
 const USER_COLS = `(SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags,
-  (SELECT n.text FROM notes n WHERE n.user_id = ?1 AND n.question_id = q.id) AS note`;
+  (SELECT n.text FROM notes n WHERE n.user_id = ?1 AND n.question_id = q.id) AS note,
+  (SELECT json_group_array(r.id) FROM questions r WHERE q.repeat_count > 1 AND r.repeat_group = q.repeat_group) AS repeats`;
 const NOTE_MAX = 2000;
 
 // 問題を画面に返す形に変える（正解と解説は回答するまで返さない）
@@ -51,6 +52,8 @@ function toPublicQuestion(q) {
     notice: q.notice ?? null,
     flags: q.flags ? JSON.parse(q.flags).filter((c) => FLAG_COLORS.includes(c)) : [],
     note: q.note ?? "",
+    // 同じ問題が出た年度（2回以上出ているときだけ。古い順）
+    repeats: q.repeats ? JSON.parse(q.repeats).sort() : [],
   };
 }
 
@@ -310,6 +313,37 @@ async function answerHistory(env, user, questionId) {
   };
 }
 
+// GET /api/frequent … 2回以上出ている問題のまとまり（出題回数の多い順）。代表は最新の問題
+async function frequent(env, user) {
+  const { results } = await env.DB.prepare(`
+    WITH g AS (
+      SELECT repeat_group AS grp, MAX(repeat_count) AS count, json_group_array(id) AS ids, MAX(id) AS latest
+      FROM questions WHERE repeat_count > 1 GROUP BY repeat_group
+    )
+    SELECT g.grp, g.count, g.ids, q.id, q.year, q.no, q.category, q.body,
+           (SELECT a.correct FROM answers a JOIN questions r ON r.id = a.question_id
+             WHERE a.user_id = ?1 AND r.repeat_group = g.grp ORDER BY a.answered_at DESC LIMIT 1) AS last_correct
+    FROM g JOIN questions q ON q.id = g.latest
+    ORDER BY g.count DESC, g.latest DESC`).bind(user).all();
+  return json({
+    groups: results.map((r) => ({
+      count: r.count,
+      ids: JSON.parse(r.ids).sort(),
+      latest: { id: r.id, year: r.year, no: r.no, category: r.category, body: r.body },
+      last: r.last_correct == null ? null : r.last_correct === 1,
+    })),
+  });
+}
+
+// GET /api/glossary … 用語集（用語ごとに関連する問題の ID）
+async function glossary(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT term, category, description, questions FROM terms ORDER BY sort").all();
+  return json({
+    terms: results.map((t) => ({ term: t.term, category: t.category, description: t.description, questions: JSON.parse(t.questions) })),
+  });
+}
+
 // GET /api/mistakes … よく引っかかる問題（2回以上まちがえた、または最後にまちがえた問題）
 async function mistakes(env, user) {
   const { results } = await env.DB.prepare(`
@@ -489,6 +523,8 @@ export default {
       case "POST /api/exam":   return submitExam(env, user, request);
       case "GET /api/progress": return progress(env, user);
       case "GET /api/mistakes": return mistakes(env, user);
+      case "GET /api/frequent": return frequent(env, user);
+      case "GET /api/glossary": return glossary(env);
       case "PUT /api/notes":   return saveNote(env, user, request);
       case "GET /api/goal":    return getGoal(env, user);
       case "PUT /api/goal":    return saveGoal(env, user, request);

@@ -3,7 +3,7 @@
 //   npm run test:api
 //
 // ローカルの D1 にマイグレーションを当て、wrangler dev を専用のポート・テスト用ユーザーで起動し、
-// 全モード・全絞り込み・印・回答・模試・検索・進捗・エラー時の応答を確かめて、最後にサーバーを止める。
+// 全モード・全絞り込み・印・回答・模試・検索・進捗・メモ・目標・よく出る問題・用語集・エラー時の応答を確かめて、最後にサーバーを止める。
 // 回答や印はテスト用ユーザー（api-test）の分だけが増える。本番には触らない。
 
 import { spawn, spawnSync } from "node:child_process";
@@ -258,6 +258,45 @@ await test("よく引っかかる問題", async () => {
   assert(hit.wrong >= 2 && hit.trap?.label === wrongChoice && typeof hit.trap.text === "string", `trap が違う: ${JSON.stringify(hit.trap)}`);
   assert(m.results.length <= 30, "30件を超えた");
   assert(!("answer" in hit) && !("explanation" in hit), "正解・解説が入っている");
+});
+
+// よく出る問題（同じ問題のまとまり）
+await test("よく出る問題", async () => {
+  const f = await ok("GET", "/api/frequent");
+  assert(f.groups.length >= 50, `まとまりが少ない: ${f.groups.length}`);
+  for (let i = 1; i < f.groups.length; i++) assert(f.groups[i - 1].count >= f.groups[i].count, "多い順になっていない");
+  for (const g of f.groups) {
+    assert(g.count >= 2 && g.ids.length === g.count, `回数と ID の数が合わない: ${JSON.stringify(g)}`);
+    assert(g.ids.includes(g.latest.id) && g.latest.id === [...g.ids].sort().at(-1), "代表が最新の問題でない");
+    assert(!("answer" in g.latest) && !("explanation" in g.latest), "正解・解説が入っている");
+  }
+  const itf = f.groups.find((g) => g.ids.includes("H25-01"));
+  assert(itf && itf.count === 5 && itf.ids.includes("R03-05"), `ITF 法のまとまりが違う: ${JSON.stringify(itf?.ids)}`);
+  // JIS Q 27000 の用語を聞く問題は，聞いている用語が違うのでまとめない
+  assert(!f.groups.some((g) => g.ids.includes("R05-19") && g.ids.includes("R07-19")), "違う問題がまとまっている");
+  const q = await ok("GET", "/api/question?id=H25-01");
+  assert(JSON.stringify(q.repeats) === JSON.stringify(itf.ids), `問題の repeats が違う: ${JSON.stringify(q.repeats)}`);
+  const single = await ok("GET", "/api/question?id=R07-02");
+  assert(Array.isArray(single.repeats) && (single.repeats.length === 0 || single.repeats.length >= 2), "repeats の形が違う");
+});
+
+// 用語集
+await test("用語集", async () => {
+  const g = await ok("GET", "/api/glossary");
+  assert(g.terms.length >= 100, `用語が少ない: ${g.terms.length}`);
+  const names = new Set();
+  for (const t of g.terms) {
+    assert(t.term && t.category && t.description, `項目が欠けている: ${t.term}`);
+    assert(!names.has(t.term), `用語が重複: ${t.term}`);
+    names.add(t.term);
+    assert(t.questions.length >= 1, `関連する問題がない: ${t.term}`);
+    for (const q of t.questions) assert(/^[HR]\d{2}-\d{2}$/.test(q.id) && (q.main === 0 || q.main === 1), `問題の形が違う: ${t.term}`);
+  }
+  const itf = g.terms.find((t) => t.term === "ITF 法");
+  assert(itf && itf.questions.some((q) => q.id === "H25-01" && q.main === 1), "ITF 法に H25-01 が結び付いていない");
+  // 「ビュー」は「レビュー」に反応しない（R07-09 は「ロジックのレビュー」を含む）
+  const view = g.terms.find((t) => t.term === "ビュー");
+  assert(view.questions.some((q) => q.id === "R02-21") && !view.questions.some((q) => q.id === "R07-09"), "ビューの照合が違う");
 });
 
 // 試験日と1日の目標

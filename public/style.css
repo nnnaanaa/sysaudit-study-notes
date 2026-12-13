@@ -476,3 +476,45 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
   .search-item .quiz-small { grid-column: 1; grid-row: auto; justify-self: start; }
   .exam-item-ans { margin-left: 0; width: 100%; }
 }
+
+/* ---------- よく出る問題 ---------- */
+.frequent-count { color: var(--accent); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.mistake-trap.is-ok { color: var(--ok); }
+.mistake-trap.is-ng { color: var(--ng); }
+.quiz-repeat { padding: 1px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); cursor: default; }
+
+/* ---------- 用語（問題画面） ---------- */
+.quiz-terms { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.6rem; font-size: 0.82rem; }
+.quiz-terms-label { color: var(--text-muted); }
+.quiz-term { padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.quiz-term:hover, .quiz-term:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- 用語集 ---------- */
+.topbar-link { flex-shrink: 0; white-space: nowrap; margin-right: 0.5rem; padding: 0.3rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.topbar-link:hover, .topbar-link:focus-visible { border-color: var(--accent); color: var(--accent); }
+.glossary-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.glossary-head h2 { margin-top: 0; }
+.glossary-tools { display: grid; gap: 0.6rem; margin: 0.8rem 0 0.4rem; }
+.glossary-cats { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.glossary-cat { padding: 2px 12px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-muted); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.glossary-cat[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.glossary-count { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--text-muted); }
+.glossary-list { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elevated); overflow: hidden; }
+.term { scroll-margin-top: calc(56px + 1rem); }
+.term + .term { border-top: 1px solid var(--border); }
+.term-summary { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; cursor: pointer; list-style: none; }
+.term-summary::-webkit-details-marker { display: none; }
+.term-summary::before { content: "▸"; color: var(--text-muted); font-size: 0.75rem; transition: transform 0.15s; }
+.term[open] > .term-summary::before { transform: rotate(90deg); }
+.term-summary:hover { background: var(--accent-soft); }
+.term-name { font-weight: 700; color: var(--text-strong); }
+.term-count { margin-left: auto; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+.term-desc { margin: 0.1rem 0.9rem 0.6rem 2rem; font-size: 0.9rem; line-height: 1.8; }
+.term-qs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0 0.9rem 0.5rem 2rem; font-size: 0.8rem; }
+.term-qs-label { width: 100%; color: var(--text-muted); font-size: 0.75rem; }
+.term-q { padding: 1px 9px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.term-q:hover, .term-q:focus-visible { border-color: var(--accent); color: var(--accent); }
+.term-solve { margin: 0.2rem 0.9rem 0.8rem 2rem; }
+@media (max-width: 560px) {
+  .term-desc, .term-qs, .term-solve { margin-left: 0.9rem; }
+}
