@@ -56,8 +56,11 @@
             <label><input type="radio" name="mode" value="random" checked><span>ランダム</span></label>
             <label><input type="radio" name="mode" value="unanswered"><span>未回答</span></label>
             <label><input type="radio" name="mode" value="wrong"><span>前回まちがえた</span></label>
+            <label><input type="radio" name="mode" value="weak"><span>苦手優先</span></label>
             <label><input type="radio" name="mode" value="flagged"><span id="mode-flagged">印あり</span></label>
+            <label><input type="radio" name="mode" value="exam"><span>模試</span></label>
           </div>
+          <p class="quiz-mode-note" id="mode-note" hidden></p>
           <!-- 「印あり」を選んだときだけ出す：どの色の印を対象にするか -->
           <div class="quiz-flag-filter" id="flag-filter" role="group" aria-label="対象にする印の色" hidden>
             <span class="quiz-flag-filter-label">対象の印</span>
@@ -69,6 +72,34 @@
         <button class="quiz-primary" id="start" type="button">はじめる</button>
       </div>
 
+      <h2>問題を探す</h2>
+      <form class="search-form" id="search-form" role="search">
+        <input class="quiz-select search-input" id="search-input" type="search" placeholder="例：SLA、内部統制 経営者（空白で区切るとすべてを含む問題）" aria-label="キーワード" maxlength="200">
+        <button class="quiz-primary" type="submit">探す</button>
+      </form>
+      <div class="search-meta">
+        <span id="search-summary" role="status"></span>
+        <button class="quiz-small" id="search-solve" type="button" hidden>この結果を順に解く</button>
+      </div>
+      <ol class="search-results" id="search-results"></ol>
+
+      <h2>学習の記録</h2>
+      <div class="chart-section">
+        <div class="chart-title">日ごとの回答数 <span class="chart-sub" id="daily-summary"></span></div>
+        <div class="chart-box" id="chart-daily"></div>
+        <details class="chart-table"><summary>表で見る</summary><table id="table-daily"></table></details>
+      </div>
+      <div class="chart-section">
+        <div class="chart-title">分野別の正答率（週ごと・直近12週） <span class="chart-sub">点線は合格ラインの目安 60%</span></div>
+        <div class="chart-grid-cards" id="chart-weekly"></div>
+        <details class="chart-table"><summary>表で見る</summary><table id="table-weekly"></table></details>
+      </div>
+      <div class="chart-section" id="exam-history" hidden>
+        <div class="chart-title">模試の得点</div>
+        <div class="chart-box" id="chart-exams"></div>
+        <details class="chart-table"><summary>表で見る</summary><table id="table-exams"></table></details>
+      </div>
+
       <h2>分野別の正答率</h2>
       <ul class="quiz-breakdown-list" id="by-category"></ul>
 
@@ -78,6 +109,12 @@
 
     <!-- ===== 出題中 ===== -->
     <section id="quiz" hidden>
+      <!-- 模試のときだけ：残り時間と採点ボタン -->
+      <div class="exam-bar" id="exam-bar" hidden>
+        <span class="exam-timer" id="exam-timer" role="timer" aria-live="off"></span>
+        <span class="exam-progress" id="exam-progress"></span>
+        <button class="quiz-primary" id="exam-submit" type="button">採点する</button>
+      </div>
       <div class="quiz-top">
         <span class="quiz-count" id="q-count"></span>
         <span class="quiz-scope" id="q-scope"></span>
@@ -120,13 +157,40 @@
           <p class="quiz-explain" id="explanation"></p>
         </div>
 
+        <!-- 模試のときだけ：前後の問題と、25問の一覧 -->
+        <div class="exam-nav" id="exam-nav" hidden>
+          <div class="exam-nav-buttons">
+            <button class="quiz-secondary" id="exam-prev" type="button">← 前の問題</button>
+            <button class="quiz-secondary" id="exam-next" type="button">次の問題 →</button>
+          </div>
+          <div class="exam-grid" id="exam-grid" role="group" aria-label="問題の一覧"></div>
+        </div>
+
         <div class="quiz-actions">
           <button class="quiz-link-button" id="quit" type="button">終了して成績を見る</button>
           <button class="quiz-primary" id="next" type="button" hidden>次の問題 →</button>
         </div>
         <div class="quiz-source" id="q-source"></div>
       </div>
-      <p class="quiz-hint">キーボード: 1〜4 で回答、Enter で次の問題、Shift+1〜4 で選択肢に取り消し線、B・Y・R で青・黄・赤の印を付ける／外す、V で読み上げ／停止</p>
+      <p class="quiz-hint">キーボード: 1〜4 で回答、Enter で次の問題、Shift+1〜4 で選択肢に取り消し線、B・Y・R で青・黄・赤の印を付ける／外す、V で読み上げ／停止（模試では ← → で前後の問題）</p>
+    </section>
+
+    <!-- ===== 模試の結果 ===== -->
+    <section id="exam-result" hidden>
+      <div class="quiz-result">
+        <div class="quiz-result-total">模試の結果</div>
+        <div class="quiz-result-num" id="exam-score"></div>
+        <div class="exam-verdict" id="exam-verdict"></div>
+        <p class="quiz-result-message" id="exam-meta"></p>
+      </div>
+      <h2>分野別</h2>
+      <ul class="exam-cats" id="exam-by-category"></ul>
+      <h2>1問ずつの結果</h2>
+      <p class="quiz-mode-note">押すと問題文と解説を開きます。回答した問題は通常の成績にも入っています。</p>
+      <div class="exam-review" id="exam-review"></div>
+      <div class="quiz-actions quiz-result-actions">
+        <button class="quiz-secondary" id="exam-back" type="button">← ホームに戻る</button>
+      </div>
     </section>
 
     <!-- ===== 問題がないとき ===== -->

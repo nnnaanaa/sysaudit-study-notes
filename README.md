@@ -5,13 +5,17 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 ## Features
 
 - **425 past questions**: 午前Ⅱ from 令和7年度 (2025) back to 平成21年度 (2009), 25 per year, each with an explanation
-- **Question modes**: random, not yet answered, wrong last time, and flagged
+- **Question modes**: random, not yet answered, wrong last time, weak first, and flagged
+- **Weak first**: questions you got wrong last time, often get wrong, or have not seen for a while come up more often
+- **Mock exam**: 25 questions in 40 minutes, as in the real exam. Move freely between questions and change answers; nothing is graded until you submit (or time runs out). The result shows the score against the 60% pass line, a per-category breakdown, and every question with its explanation. A reload resumes the exam
+- **Search**: find questions by keyword (several words must all match) in the question, choices or explanation, then solve one or all of the results
+- **Progress charts**: answers per day (30 days), weekly accuracy per category (12 weeks) and mock-exam scores, each with a table view
 - **Year filter**: tick any combination of years to practise
 - **Flags in three colours** (blue, yellow, red): use them however you like, then practise one colour at a time
 - **Outdated-content warnings**: questions whose laws or standards have changed since the exam (e.g. システム監査基準 revised in 2023, ITIL 4, 下請法 → 取適法) show a note before you answer, without giving the answer away
 - **Stats**: overall and per-category / per-year accuracy
 - **Read aloud**: play the question (with its choices) or the explanation, at 1.0×–2.0× speed. The audio is made in advance with VOICEPEAK (see below)
-- Keyboard: `1`–`4` to answer, `Enter` for the next question, `B` / `Y` / `R` to toggle flags, `Shift`+`1`–`4` to strike out a choice, `V` to play / stop the audio
+- Keyboard: `1`–`4` to answer, `Enter` for the next question, `B` / `Y` / `R` to toggle flags, `Shift`+`1`–`4` to strike out a choice, `V` to play / stop the audio, `←` / `→` to move between questions in a mock exam
 - Light and dark themes
 
 > The explanations were written for this app and are **not official**. The warnings reflect the situation as of December 2026.
@@ -29,6 +33,7 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 | `scripts/notices.mjs` | Rules that attach outdated-content warnings |
 | `scripts/build-audio.mjs` | Makes the read-aloud audio with VOICEPEAK |
 | `scripts/tts-readings.mjs` | Text clean-up and a pronunciation list for the audio |
+| `scripts/test-api.mjs` | API tests (`npm run test:api`) |
 | `wrangler.jsonc` | Worker, D1 and Access settings |
 
 ### API
@@ -39,10 +44,15 @@ All endpoints require a signed-in user.
 | --- | --- |
 | `GET /api/me` | Whether you are signed in (never returns the email address) |
 | `GET /api/years` | Years and question counts |
-| `GET /api/next?mode=random\|unanswered\|wrong\|flagged&year=R07,R06&flag=blue,red&category=&exclude=` | Next question (without the answer) |
+| `GET /api/next?mode=random\|unanswered\|wrong\|flagged\|weak&year=R07,R06&flag=blue,red&category=&exclude=` | Next question (without the answer) |
 | `POST /api/answers` `{ questionId, chosen }` | Grade and record an answer |
 | `POST /api/flags` `{ questionId, color, on }` | Set or clear a flag (`blue` / `yellow` / `red`) |
 | `GET /api/stats` | Stats and flag counts |
+| `GET /api/question?id=R07-01` | One question (without the answer) |
+| `GET /api/search?q=SLA 内部統制` | Questions containing every word (up to 100) |
+| `GET /api/exam?year=R07,R06` | 25 random questions for a mock exam (without answers) |
+| `POST /api/exam` `{ answers: [{ questionId, chosen \| null }], durationSec, years }` | Grade a mock exam, record the answers and the score |
+| `GET /api/progress` | Answers per day, weekly accuracy per category, mock-exam scores |
 
 ## Run locally
 
@@ -59,6 +69,14 @@ npm install
 npm run db:init:local
 npm run dev
 ```
+
+### Tests
+
+```
+npm run test:api
+```
+
+It applies migrations to the local D1, starts its own `wrangler dev` on port 8799 as the user `api-test`, checks every mode and filter, flags, answers, the mock exam, search, progress and error responses, then stops the server. It never touches production.
 
 Open http://localhost:8787.
 

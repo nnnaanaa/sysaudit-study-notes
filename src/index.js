@@ -60,7 +60,7 @@ async function listYears(env) {
   return json(results);
 }
 
-// GET /api/next?mode=random|unanswered|wrong|flagged&year=R06,R05&flag=red,blue&category=…&exclude=R07-01,R07-02 … 次の1問
+// GET /api/next?mode=random|unanswered|wrong|flagged|weak&year=R06,R05&flag=red,blue&category=…&exclude=R07-01,R07-02 … 次の1問
 async function nextQuestion(env, user, url) {
   const mode = url.searchParams.get("mode") ?? "random";
   // 年度はカンマ区切りで複数指定できる（指定なし＝すべての年度）
@@ -78,6 +78,8 @@ async function nextQuestion(env, user, url) {
     AND q.id NOT IN (SELECT value FROM json_each(?4))`;
   // この人が印を付けているか
   const flaggedCol = "(SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags";
+
+  if (mode === "weak") return weakQuestion(env, user, year, category, exclude);
 
   let sql;
   if (mode === "unanswered") {
@@ -114,6 +116,155 @@ async function nextQuestion(env, user, url) {
   const q = await env.DB.prepare(sql).bind(...args).first();
   if (!q) return json({ done: true }); // 条件に合う問題がない
   return json(toPublicQuestion(q));
+}
+
+// 苦手優先: 問題ごとに重みを付けて，重いものほど出やすくする
+//   最後にまちがえた・まちがえた割合が高い・しばらく解いていない ほど重い。
+//   最後に正解して間もない問題はほとんど出ない。未回答は中くらい
+function weakWeight(s, now) {
+  if (!s.n) return 1.5;
+  const days = Math.max(0, (now - Date.parse(s.last_at)) / 86400000);
+  return 0.3 + (s.last_correct ? 0 : 3) + 2 * (s.wrong / s.n) + Math.min(days, 30) / 15;
+}
+
+async function weakQuestion(env, user, year, category, exclude) {
+  const { results } = await env.DB.prepare(`
+    SELECT q.id,
+           COUNT(a.id) AS n,
+           COALESCE(SUM(1 - a.correct), 0) AS wrong,
+           MAX(a.answered_at) AS last_at,
+           (SELECT b.correct FROM answers b WHERE b.user_id = ?1 AND b.question_id = q.id
+             ORDER BY b.answered_at DESC LIMIT 1) AS last_correct
+    FROM questions q LEFT JOIN answers a ON a.question_id = q.id AND a.user_id = ?1
+    WHERE (?2 IS NULL OR q.year IN (SELECT value FROM json_each(?2)))
+      AND (?3 IS NULL OR COALESCE(q.category, '未分類') = ?3)
+      AND q.id NOT IN (SELECT value FROM json_each(?4))
+    GROUP BY q.id`).bind(user, year, category, JSON.stringify(exclude)).all();
+  if (!results.length) return json({ done: true });
+
+  const now = Date.now();
+  const weights = results.map((r) => weakWeight(r, now));
+  let x = Math.random() * weights.reduce((a, b) => a + b, 0);
+  let pick = results[results.length - 1];
+  for (let i = 0; i < results.length; i++) {
+    x -= weights[i];
+    if (x <= 0) { pick = results[i]; break; }
+  }
+  return json(toPublicQuestion(await getQuestion(env, user, pick.id)));
+}
+
+// 問題1件（この人の印つき）
+const getQuestion = (env, user, id) => env.DB.prepare(
+  `SELECT q.*, (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags
+   FROM questions q WHERE q.id = ?2`).bind(user, id).first();
+
+// GET /api/question?id=R06-01 … 指定した1問（検索結果から解くとき）
+async function oneQuestion(env, user, url) {
+  const q = await getQuestion(env, user, url.searchParams.get("id") ?? "");
+  return q ? json(toPublicQuestion(q)) : json({ error: "問題が見つかりません" }, 404);
+}
+
+// GET /api/search?q=内部統制 SLA … 問題文・選択肢・解説に，すべての語を含む問題
+async function search(env, user, url) {
+  const words = (url.searchParams.get("q") ?? "").trim().split(/[\s　]+/).filter(Boolean).slice(0, 5);
+  if (!words.length) return json({ results: [] });
+  // LIKE の % と _ は文字として探す
+  const patterns = words.map((w) => `%${w.slice(0, 50).replace(/[\\%_]/g, (c) => "\\" + c)}%`);
+  const cond = patterns.map((_, i) =>
+    `(q.body || ' ' || q.choices || ' ' || COALESCE(q.explanation, '')) LIKE ?${i + 2} ESCAPE '\\'`).join(" AND ");
+  const { results } = await env.DB.prepare(`
+    SELECT q.id, q.year, q.no, q.category, q.body, q.choices, q.explanation,
+           (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags,
+           (SELECT b.correct FROM answers b WHERE b.user_id = ?1 AND b.question_id = q.id
+             ORDER BY b.answered_at DESC LIMIT 1) AS last_correct
+    FROM questions q WHERE ${cond}
+    ORDER BY q.year DESC, q.no LIMIT 101`).bind(user, ...patterns).all();
+
+  const has = (text) => words.some((w) => (text ?? "").toLowerCase().includes(w.toLowerCase()));
+  return json({
+    more: results.length > 100,
+    results: results.slice(0, 100).map((r) => ({
+      id: r.id, year: r.year, no: r.no, category: r.category, body: r.body,
+      flags: JSON.parse(r.flags ?? "[]").filter((c) => FLAG_COLORS.includes(c)),
+      last: r.last_correct === null ? null : Boolean(r.last_correct),
+      // どこに含まれていたか（解説だけに含まれる問題もあるので）
+      in: [has(r.body) && "問題文", has(r.choices) && "選択肢", has(r.explanation) && "解説"].filter(Boolean),
+    })),
+  });
+}
+
+// GET /api/exam?year=R06,R05 … 模試の問題（25問）。正解は採点まで返さない
+const EXAM_SIZE = 25;
+async function examQuestions(env, user, url) {
+  const years = (url.searchParams.get("year") ?? "").split(",").filter(Boolean).slice(0, 100);
+  const { results } = await env.DB.prepare(`
+    SELECT q.*, (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags
+    FROM questions q WHERE (?2 IS NULL OR q.year IN (SELECT value FROM json_each(?2)))
+    ORDER BY RANDOM() LIMIT ${EXAM_SIZE}`).bind(user, years.length ? JSON.stringify(years) : null).all();
+  return json({ questions: results.map(toPublicQuestion), minutes: 40 });
+}
+
+// POST /api/exam  { answers: [{ questionId, chosen | null }], durationSec, years } … 模試を採点して記録する
+async function submitExam(env, user, request) {
+  const body = await request.json().catch(() => null);
+  const items = body?.answers;
+  if (!Array.isArray(items) || !items.length || items.length > 100) {
+    return json({ error: "answers（1〜100件）が必要です" }, 400);
+  }
+  for (const it of items) {
+    if (typeof it?.questionId !== "string" || !(it.chosen === null || ["ア", "イ", "ウ", "エ"].includes(it.chosen))) {
+      return json({ error: "answers の各要素は questionId と chosen（ア〜エ または null）が必要です" }, 400);
+    }
+  }
+  const ids = items.map((it) => it.questionId);
+  if (new Set(ids).size !== ids.length) return json({ error: "同じ問題が重複しています" }, 400);
+
+  const { results: qs } = await env.DB.prepare(
+    "SELECT id, answer, explanation FROM questions WHERE id IN (SELECT value FROM json_each(?))"
+  ).bind(JSON.stringify(ids)).all();
+  const byId = new Map(qs.map((q) => [q.id, q]));
+  if (byId.size !== ids.length) return json({ error: "問題が見つかりません" }, 404);
+
+  const results = items.map((it) => {
+    const q = byId.get(it.questionId);
+    return { questionId: it.questionId, chosen: it.chosen, answer: q.answer,
+      correct: it.chosen === q.answer, explanation: q.explanation };
+  });
+  const answered = results.filter((r) => r.chosen);
+  const correct = results.filter((r) => r.correct).length;
+  const duration = Math.max(0, Math.min(Math.round(Number(body.durationSec) || 0), 24 * 3600));
+  const years = typeof body.years === "string" ? body.years.slice(0, 1000) : "";
+
+  // 回答した問題は通常の回答履歴にも入れる（未回答は入れない）
+  await env.DB.batch([
+    ...answered.map((r) => env.DB.prepare(
+      "INSERT INTO answers (user_id, question_id, chosen, correct) VALUES (?, ?, ?, ?)"
+    ).bind(user, r.questionId, r.chosen, r.correct ? 1 : 0)),
+    env.DB.prepare(
+      "INSERT INTO exams (user_id, total, answered, correct, duration_sec, years) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(user, results.length, answered.length, correct, duration, years),
+  ]);
+  return json({ total: results.length, answered: answered.length, correct, passLine: 0.6, results });
+}
+
+// GET /api/progress … 進捗グラフ用（日ごとの回答数・週ごとの分野別正答率・模試の点数）
+async function progress(env, user) {
+  const now = Date.now();
+  const since = (days) => new Date(now - days * 86400000).toISOString();
+  // 日付は日本時間で区切る。週は月曜はじまり
+  const [daily, weekly, exams] = await env.DB.batch([
+    env.DB.prepare(`SELECT date(answered_at, '+9 hours') AS day, COUNT(*) AS answered, SUM(correct) AS correct
+      FROM answers WHERE user_id = ?1 AND answered_at >= ?2 GROUP BY day ORDER BY day`).bind(user, since(31)),
+    env.DB.prepare(`SELECT date(a.answered_at, '+9 hours', 'weekday 0', '-6 days') AS week,
+        COALESCE(q.category, '未分類') AS category, COUNT(*) AS answered, SUM(a.correct) AS correct
+      FROM answers a JOIN questions q ON q.id = a.question_id
+      WHERE a.user_id = ?1 AND a.answered_at >= ?2 GROUP BY week, category ORDER BY week`).bind(user, since(7 * 12 + 7)),
+    env.DB.prepare(`SELECT taken_at, total, answered, correct, duration_sec FROM exams
+      WHERE user_id = ?1 ORDER BY taken_at DESC LIMIT 20`).bind(user),
+  ]);
+  // 「今日」も日本時間で返す（画面で30日分の枠を作るため）
+  const today = new Date(now + 9 * 3600000).toISOString().slice(0, 10);
+  return json({ today, daily: daily.results, weekly: weekly.results, exams: exams.results.reverse() });
 }
 
 // POST /api/answers  { questionId, chosen } … 採点して記録する
@@ -219,6 +370,11 @@ export default {
       case "POST /api/answers": return submitAnswer(env, user, request);
       case "POST /api/flags":   return setFlag(env, user, request);
       case "GET /api/stats":   return stats(env, user);
+      case "GET /api/question": return oneQuestion(env, user, url);
+      case "GET /api/search":  return search(env, user, url);
+      case "GET /api/exam":    return examQuestions(env, user, url);
+      case "POST /api/exam":   return submitExam(env, user, request);
+      case "GET /api/progress": return progress(env, user);
       default:                 return json({ error: "Not Found" }, 404);
     }
   },
