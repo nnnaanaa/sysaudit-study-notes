@@ -122,8 +122,8 @@ Each year lives in `seed/data/<year>.json` (e.g. `R07.json`). Copy the question 
 
 - `answers`: the correct choices from question 1 onwards as one string (e.g. `エエエア…`)
 - `explanation`: the explanation shown after answering
-- `image` / `imageAlt`: for a question that needs its figure, put the image in `public/img/q/` (e.g. `R07-21.png`)
-- `modified`: if you changed the question (e.g. turned a table into text), say how; it is shown after the source
+- `image` / `imageAlt`: figures and tables are shown as images cut from IPA's question booklet, not rewritten as text. Put the image in `public/img/q/` (e.g. `R05-24.webp`) and write its content as text in `imageAlt`; that text is the alt text and is also read aloud, searched and used for the glossary
+- `modified`: if you changed the question (e.g. turned a table of choices into text), say how; it is shown after the source
 - `notice`: a per-question warning about outdated content (common cases are handled by the rules in `scripts/notices.mjs`)
 
 Then build the SQL and load it (existing questions are overwritten):

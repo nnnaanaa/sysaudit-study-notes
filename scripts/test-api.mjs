@@ -260,6 +260,17 @@ await test("よく引っかかる問題", async () => {
   assert(!("answer" in hit) && !("explanation" in hit), "正解・解説が入っている");
 });
 
+// 図・表を画像で載せた問題（代替テキストも検索できる）
+await test("図・表の画像", async () => {
+  const q = await ok("GET", "/api/question?id=R05-24");
+  assert(q.image === "/img/q/R05-24.webp" && q.imageAlt.includes("新規参入の脅威") && !q.body.includes("新規参入"), `画像の項目が違う: ${JSON.stringify(q)}`);
+  const r = await fetch(`${BASE}${q.image}`);
+  assert(r.ok && (r.headers.get("content-type") ?? "").includes("webp"), `画像が返らない: ${r.status}`);
+  const s = await ok("GET", "/api/search?q=" + encodeURIComponent("在庫管理番号"));
+  const hit = s.results.find((x) => x.id === "H31-17");
+  assert(hit && hit.in.includes("問題文"), "代替テキストが検索できない");
+});
+
 // よく出る問題（同じ問題のまとまり）
 await test("よく出る問題", async () => {
   const f = await ok("GET", "/api/frequent");

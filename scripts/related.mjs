@@ -79,7 +79,7 @@ export function repeatGroups(questions) {
 export function glossaryLinks(questions, terms) {
   const texts = questions.map((q) => ({
     id: q.id,
-    main: normalize(q.body + "|" + q.choices[LABELS.indexOf(q.answer)], true),
+    main: normalize(q.body + "|" + (q.imageAlt ?? "") + "|" + q.choices[LABELS.indexOf(q.answer)], true),
     other: normalize(q.choices.join("|") + "|" + (q.explanation ?? ""), true),
   }));
   return terms.map((t) => {

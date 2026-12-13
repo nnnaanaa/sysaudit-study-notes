@@ -173,16 +173,16 @@ async function oneQuestion(env, user, url) {
   return q ? json(toPublicQuestion(q)) : json({ error: "問題が見つかりません" }, 404);
 }
 
-// GET /api/search?q=内部統制 SLA … 問題文・選択肢・解説・自分のメモに，すべての語を含む問題
+// GET /api/search?q=内部統制 SLA … 問題文（図・表の代替テキストを含む）・選択肢・解説・自分のメモに，すべての語を含む問題
 async function search(env, user, url) {
   const words = (url.searchParams.get("q") ?? "").trim().split(/[\s　]+/).filter(Boolean).slice(0, 5);
   if (!words.length) return json({ results: [] });
   // LIKE の % と _ は文字として探す
   const patterns = words.map((w) => `%${w.slice(0, 50).replace(/[\\%_]/g, (c) => "\\" + c)}%`);
   const cond = patterns.map((_, i) =>
-    `(q.body || ' ' || q.choices || ' ' || COALESCE(q.explanation, '') || ' ' || COALESCE(n.text, '')) LIKE ?${i + 2} ESCAPE '\\'`).join(" AND ");
+    `(q.body || ' ' || COALESCE(q.image_alt, '') || ' ' || q.choices || ' ' || COALESCE(q.explanation, '') || ' ' || COALESCE(n.text, '')) LIKE ?${i + 2} ESCAPE '\\'`).join(" AND ");
   const { results } = await env.DB.prepare(`
-    SELECT q.id, q.year, q.no, q.category, q.body, q.choices, q.explanation,
+    SELECT q.id, q.year, q.no, q.category, q.body, q.image_alt, q.choices, q.explanation,
            (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags,
            (SELECT b.correct FROM answers b WHERE b.user_id = ?1 AND b.question_id = q.id
              ORDER BY b.answered_at DESC LIMIT 1) AS last_correct,
@@ -200,7 +200,7 @@ async function search(env, user, url) {
       last: r.last_correct === null ? null : Boolean(r.last_correct),
       // どこに含まれていたか（解説だけに含まれる問題もあるので）
       note: r.note ?? "",
-      in: [has(r.body) && "問題文", has(r.choices) && "選択肢", has(r.explanation) && "解説", has(r.note) && "メモ"].filter(Boolean),
+      in: [has(r.body + " " + (r.image_alt ?? "")) && "問題文", has(r.choices) && "選択肢", has(r.explanation) && "解説", has(r.note) && "メモ"].filter(Boolean),
     })),
   });
 }

@@ -72,7 +72,8 @@ export const CHOICE_LABELS = ["ア", "イ", "ウ", "エ"];
 // 問題文＋選択肢
 export function questionSpeech(q) {
   const parts = [toSpeech(q.body)];
-  if (q.image) parts.push("図は画面で確認してください。");
+  // 図・表は代替テキストを読む。選択肢を表にしただけのものは，選択肢を読むので省く
+  if (q.image && !q.imageAlt?.startsWith("選択肢ア～エ")) parts.push(q.imageAlt ? `図表の内容。\n${toSpeech(q.imageAlt)}` : "図は画面で確認してください。");
   q.choices.forEach((c, i) => {
     const s = toSpeech(c).replace(/[。]$/, "");
     parts.push(`${CHOICE_LABELS[i]}、${s}。`);
