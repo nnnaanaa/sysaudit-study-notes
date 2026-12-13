@@ -38,6 +38,23 @@
 
     <!-- ===== 出題の設定（ホーム） ===== -->
     <section id="home">
+      <!-- 試験日までの日数と今日の目標 -->
+      <div class="goal" id="goal">
+        <div class="goal-view" id="goal-view">
+          <div class="goal-items" id="goal-items"></div>
+          <button class="quiz-small" id="goal-edit" type="button">試験日と目標を設定</button>
+        </div>
+        <form class="goal-form" id="goal-form" hidden>
+          <label class="goal-field"><span>試験日</span><input class="quiz-select" id="goal-date" type="date"></label>
+          <label class="goal-field"><span>1日の目標</span><span class="goal-num"><input class="quiz-select" id="goal-daily" type="number" min="1" max="500" inputmode="numeric" placeholder="例：30"> 問</span></label>
+          <div class="goal-buttons">
+            <button class="quiz-primary" type="submit">保存</button>
+            <button class="quiz-secondary" id="goal-cancel" type="button">キャンセル</button>
+          </div>
+          <p class="quiz-mode-note">空欄にすると表示しません。どの端末でも同じ設定になります。</p>
+        </form>
+      </div>
+
       <div class="quiz-stats" id="stats-cards"></div>
 
       <div class="quiz-setup">
@@ -82,6 +99,14 @@
         <button class="quiz-small" id="search-solve" type="button" hidden>この結果を順に解く</button>
       </div>
       <ol class="search-results" id="search-results"></ol>
+
+      <h2>よく引っかかる問題</h2>
+      <p class="quiz-mode-note">2回以上まちがえた問題と、最後にまちがえた問題です。いちばん多く選んでしまった選択肢も出します。</p>
+      <div class="search-meta">
+        <span id="mistakes-summary"></span>
+        <button class="quiz-small" id="mistakes-solve" type="button" hidden>まとめて解く</button>
+      </div>
+      <ol class="search-results" id="mistakes"></ol>
 
       <h2>学習の記録</h2>
       <div class="chart-section">
@@ -155,7 +180,14 @@
           <p class="quiz-answer-line" id="answer-line"></p>
           <button class="quiz-speak-button" id="speak-explain" type="button" aria-pressed="false" title="解説を読み上げる（V）" hidden><span class="quiz-speak-icon" aria-hidden="true">▶</span><span class="quiz-speak-label">解説を聞く</span></button>
           <p class="quiz-explain" id="explanation"></p>
+          <p class="quiz-history" id="answer-history" hidden></p>
         </div>
+
+        <!-- 自分用のメモ（問題ごとに1つ。検索の対象にもなる） -->
+        <details class="quiz-note" id="note-box">
+          <summary><span class="quiz-note-title">メモ</span><span class="quiz-note-preview" id="note-preview"></span><span class="quiz-note-state" id="note-state" role="status"></span></summary>
+          <textarea class="quiz-select quiz-note-text" id="note-text" rows="3" maxlength="2000" placeholder="引っかかった点、混同しやすい用語など（自分だけに見えます。自動で保存）"></textarea>
+        </details>
 
         <!-- 模試のときだけ：前後の問題と、25問の一覧 -->
         <div class="exam-nav" id="exam-nav" hidden>

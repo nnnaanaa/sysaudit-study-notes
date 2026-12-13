@@ -80,6 +80,8 @@ async function loadHome() {
   );
 
   loadProgress(s.byCategory.map((c) => c.name)).catch((e) => console.error(e));
+  loadGoal().catch((e) => console.error(e));
+  loadMistakes().catch((e) => console.error(e));
   // 検索結果の「前回 ○×」を最新にする
   if (lastSearch && $("search-input").value.trim()) runSearch().catch((e) => console.error(e));
   renderBreakdown($("by-category"), s.byCategory, "category");
@@ -135,7 +137,7 @@ function startSession(opts) {
 }
 
 function scopeText() {
-  if (session.mode === "list") return `${MODE_NAMES.list} ${session.label}`;
+  if (session.mode === "list") return session.label.startsWith("「") ? `${MODE_NAMES.list} ${session.label}` : session.label;
   const parts = [MODE_NAMES[session.mode]];
   const ys = session.year ? session.year.split(",") : [];
   if (ys.length && ys.length <= 3) parts.push(ys.map(yearLabel).join("・"));
@@ -184,7 +186,9 @@ async function loadNext() {
 // 問題を画面に出す（通常の演習と模試で共通）。onChoose は選択肢を押したときの動き
 function renderQuestion(q, onChoose = answer) {
   stopSpeech();
+  saveNote(); // 前の問題のメモを書きかけなら保存してから移る
   current = q;
+  setNote(q);
   renderFlag();
   show("quiz");
 
@@ -409,6 +413,8 @@ async function answer(chosen) {
   $("answer-line").textContent = r.correct ? `正解は ${r.answer}` : `正解は ${r.answer}（あなたの回答: ${chosen}）`;
   $("explanation").textContent = r.explanation ?? "";
   $("speak-explain").hidden = !(r.explanation && hasAudio(current.id));
+  $("answer-history").textContent = historyText(r.history);
+  $("answer-history").hidden = !$("answer-history").textContent;
   fb.hidden = false;
 
   $("q-score").textContent = `正解 ${session.correct}/${session.count}`;
@@ -446,6 +452,8 @@ function backHome() {
 
 document.addEventListener("keydown", (e) => {
   if ($("quiz").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  // メモなどの入力中は、文字のキーで回答や印が動かないようにする
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
   if (exam) {
     if (e.key === "ArrowLeft") return showExamQuestion(exam.index - 1);
     if (e.key === "ArrowRight") return showExamQuestion(exam.index + 1);
@@ -788,7 +796,9 @@ async function runSearch(e) {
       const btn = el("button", "quiz-small", "解く");
       btn.type = "button";
       btn.addEventListener("click", () => startList([x.id], `「${q}」`));
-      li.append(head, body, btn);
+      li.append(head, body);
+      if (x.note) li.append(el("p", "mistake-trap", `メモ：${x.note.length > 60 ? `${x.note.slice(0, 60)}…` : x.note}`));
+      li.append(btn);
       return li;
     })
   );
@@ -1049,6 +1059,167 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (!$("home").hidden) drawProgress(); }, 200);
 });
+
+// ---------- メモ ----------
+// 書くと少し待って自動で保存する。問題を移るときは、待たずに保存する
+let noteTimer = null;
+let noteSaved = "";
+
+function setNote(q) {
+  clearTimeout(noteTimer);
+  noteSaved = q.note ?? "";
+  $("note-text").value = noteSaved;
+  $("note-box").open = Boolean(noteSaved);
+  $("note-state").textContent = "";
+  updateNotePreview();
+}
+
+// 閉じているときは1行目だけ見せる
+function updateNotePreview() {
+  const t = $("note-text").value.trim();
+  $("note-preview").textContent = !$("note-box").open && t ? t.split("\n")[0].slice(0, 40) : "";
+}
+
+async function saveNote() {
+  clearTimeout(noteTimer);
+  const q = current;
+  const text = $("note-text").value.trim();
+  if (!q || text === noteSaved) return;
+  noteSaved = text;
+  $("note-state").textContent = "保存中…";
+  try {
+    const r = await api("/api/notes", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ questionId: q.id, text }),
+    });
+    q.note = r.text;
+    if (exam) saveExam();
+    if (current === q) $("note-state").textContent = "保存しました";
+  } catch {
+    noteSaved = null; // 次の入力でもう一度保存する
+    if (current === q) $("note-state").textContent = "保存できませんでした";
+  }
+}
+
+$("note-text").addEventListener("input", () => {
+  $("note-state").textContent = "";
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(saveNote, 800);
+});
+$("note-text").addEventListener("blur", saveNote);
+$("note-box").addEventListener("toggle", () => {
+  updateNotePreview();
+  if ($("note-box").open && !$("note-text").value) $("note-text").focus();
+});
+
+// ---------- 自分の記録（回答のあとに出す） ----------
+function historyText(h) {
+  if (!h || h.attempts <= 1) return "";
+  const wrong = Object.entries(h.wrongChoices).sort((a, b) => b[1] - a[1]).map(([l, n]) => `${l} を ${n}回`).join("、");
+  return `この問題の記録：${h.attempts}回中 ${h.correct}回正解` + (wrong ? `。まちがえたときは ${wrong} 選んでいます` : "");
+}
+
+// ---------- よく引っかかる問題 ----------
+let mistakeIds = [];
+async function loadMistakes() {
+  const r = await api("/api/mistakes");
+  mistakeIds = r.results.map((x) => x.id);
+  $("mistakes-summary").textContent = r.results.length ? `${r.results.length} 問` : "まだありません。まちがえた問題がここに集まります。";
+  $("mistakes-solve").hidden = !r.results.length;
+  $("mistakes").replaceChildren(
+    ...r.results.map((x) => {
+      const li = el("li", "search-item");
+      const head = el("div", "search-item-head");
+      head.append(el("span", "search-item-title", `${yearLabel(x.year)} 問${x.no}`));
+      if (x.category) head.append(el("span", "chip", x.category));
+      head.append(el("span", "search-item-last is-ng", `${x.attempts}回中 ${x.wrong}回まちがい`));
+      if (x.last) head.append(el("span", "search-item-last is-ok", "前回 ○"));
+      const body = el("p", "search-item-body", x.body.length > 90 ? `${x.body.slice(0, 90)}…` : x.body);
+      li.append(head, body);
+      if (x.trap) {
+        const t = x.trap.text.length > 50 ? `${x.trap.text.slice(0, 50)}…` : x.trap.text;
+        li.append(el("p", "mistake-trap", `引っかかりやすい選択肢：${x.trap.label}「${t}」（${x.trap.count}回）`));
+      }
+      const btn = el("button", "quiz-small", "解く");
+      btn.type = "button";
+      btn.addEventListener("click", () => startList([x.id], "よく引っかかる問題"));
+      li.append(btn);
+      return li;
+    })
+  );
+}
+$("mistakes-solve").addEventListener("click", () => {
+  if (mistakeIds.length) startList(mistakeIds, "よく引っかかる問題");
+});
+
+// ---------- 試験日と1日の目標 ----------
+let goal = null;
+async function loadGoal() {
+  goal = await api("/api/goal");
+  renderGoal();
+}
+
+function renderGoal() {
+  const items = [];
+  if (goal.examDate) {
+    const days = Math.round((Date.parse(goal.examDate) - Date.parse(goal.today)) / 86400000);
+    const [, m, d] = goal.examDate.split("-").map(Number);
+    const box = el("div", "goal-item");
+    if (days > 0) box.append(el("div", "goal-big", `${days}`), el("div", "goal-label", `日　試験まで（${m}月${d}日）`));
+    else if (days === 0) box.append(el("div", "goal-big", "今日"), el("div", "goal-label", "試験日です。がんばってください"));
+    else box.append(el("div", "goal-label", `試験日（${m}月${d}日）を過ぎました。次の試験日を設定しましょう`));
+    items.push(box);
+  }
+  if (goal.dailyGoal) {
+    const done = goal.todayAnswered;
+    const box = el("div", "goal-item goal-today");
+    const reached = done >= goal.dailyGoal;
+    box.append(
+      el("div", "goal-big", `${done}`),
+      el("div", "goal-label", `/ ${goal.dailyGoal} 問　今日${reached ? "の目標を達成しました" : `（あと ${goal.dailyGoal - done} 問）`}`),
+    );
+    const bar = el("div", "goal-bar");
+    const fill = el("div", "goal-fill");
+    fill.style.width = `${Math.min(100, (done / goal.dailyGoal) * 100)}%`;
+    if (reached) box.classList.add("is-reached");
+    bar.append(fill);
+    box.append(bar);
+    items.push(box);
+  }
+  if (!items.length) items.push(el("p", "goal-empty", "試験日と1日の目標を決めると、ここに試験までの日数と今日の進み具合が出ます。"));
+  $("goal-items").replaceChildren(...items);
+  $("goal-edit").textContent = goal.examDate || goal.dailyGoal ? "変更" : "試験日と目標を設定";
+}
+
+function openGoalForm(on) {
+  $("goal-form").hidden = !on;
+  $("goal-view").hidden = on;
+  if (on) {
+    $("goal-date").value = goal?.examDate ?? "";
+    $("goal-daily").value = goal?.dailyGoal ?? "";
+    $("goal-date").focus();
+  }
+}
+$("goal-edit").addEventListener("click", () => openGoalForm(true));
+$("goal-cancel").addEventListener("click", () => openGoalForm(false));
+$("goal-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const daily = $("goal-daily").value ? Number($("goal-daily").value) : null;
+  if (daily !== null && !(Number.isInteger(daily) && daily >= 1 && daily <= 500)) {
+    $("goal-daily").setCustomValidity("1〜500 の整数を入れてください");
+    $("goal-daily").reportValidity();
+    return;
+  }
+  goal = await api("/api/goal", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ examDate: $("goal-date").value || null, dailyGoal: daily }),
+  });
+  renderGoal();
+  openGoalForm(false);
+});
+$("goal-daily").addEventListener("input", () => $("goal-daily").setCustomValidity(""));
 
 // ---------- 初期化 ----------
 async function init() {

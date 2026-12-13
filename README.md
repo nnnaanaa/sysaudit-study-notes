@@ -8,7 +8,10 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 - **Question modes**: random, not yet answered, wrong last time, weak first, and flagged
 - **Weak first**: questions you got wrong last time, often get wrong, or have not seen for a while come up more often
 - **Mock exam**: 25 questions in 40 minutes, as in the real exam. Move freely between questions and change answers; nothing is graded until you submit (or time runs out). The result shows the score against the 60% pass line, a per-category breakdown, and every question with its explanation. A reload resumes the exam
-- **Search**: find questions by keyword (several words must all match) in the question, choices or explanation, then solve one or all of the results
+- **Search**: find questions by keyword (several words must all match) in the question, choices, explanation or your own note, then solve one or all of the results
+- **Notes**: write your own note on any question (up to 2,000 characters). It is saved as you type and shown whenever the question comes up again
+- **Mistake analysis**: after you answer, see how often you have got the question right and which wrong choice you picked. The home screen lists the questions you keep getting wrong, with the wrong choice you pick most often
+- **Exam date and daily goal**: set the exam date and how many questions to answer per day; the home screen shows the days left and today's progress
 - **Progress charts**: answers per day (30 days), weekly accuracy per category (12 weeks) and mock-exam scores, each with a table view
 - **Year filter**: tick any combination of years to practise
 - **Flags in three colours** (blue, yellow, red): use them however you like, then practise one colour at a time
@@ -53,6 +56,10 @@ All endpoints require a signed-in user.
 | `GET /api/exam?year=R07,R06` | 25 random questions for a mock exam (without answers) |
 | `POST /api/exam` `{ answers: [{ questionId, chosen \| null }], durationSec, years }` | Grade a mock exam, record the answers and the score |
 | `GET /api/progress` | Answers per day, weekly accuracy per category, mock-exam scores |
+| `GET /api/mistakes` | Questions you keep getting wrong, with the wrong choice you pick most often (up to 30) |
+| `PUT /api/notes` `{ questionId, text }` | Save a note (empty text deletes it; up to 2,000 characters) |
+| `GET /api/goal` | Exam date, daily goal, and today's answer count |
+| `PUT /api/goal` `{ examDate: "YYYY-MM-DD" \| null, dailyGoal: 1–500 \| null }` | Set or clear the exam date and daily goal |
 
 ## Run locally
 

@@ -31,6 +31,11 @@ const json = (data, status = 200) => Response.json(data, { status });
 // 印の色（1問に複数付けられる）
 const FLAG_COLORS = ["red", "yellow", "blue"];
 
+// 問題に付ける「この人の」情報（印とメモ）。?1 はユーザー
+const USER_COLS = `(SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags,
+  (SELECT n.text FROM notes n WHERE n.user_id = ?1 AND n.question_id = q.id) AS note`;
+const NOTE_MAX = 2000;
+
 // 問題を画面に返す形に変える（正解と解説は回答するまで返さない）
 function toPublicQuestion(q) {
   return {
@@ -45,6 +50,7 @@ function toPublicQuestion(q) {
     imageAlt: q.image_alt ?? null,
     notice: q.notice ?? null,
     flags: q.flags ? JSON.parse(q.flags).filter((c) => FLAG_COLORS.includes(c)) : [],
+    note: q.note ?? "",
   };
 }
 
@@ -77,7 +83,7 @@ async function nextQuestion(env, user, url) {
   const yearCond = `(?2 IS NULL OR q.year IN (SELECT value FROM json_each(?2))) AND (?3 IS NULL OR COALESCE(q.category, '未分類') = ?3)
     AND q.id NOT IN (SELECT value FROM json_each(?4))`;
   // この人が印を付けているか
-  const flaggedCol = "(SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags";
+  const flaggedCol = USER_COLS;
 
   if (mode === "weak") return weakQuestion(env, user, year, category, exclude);
 
@@ -155,7 +161,7 @@ async function weakQuestion(env, user, year, category, exclude) {
 
 // 問題1件（この人の印つき）
 const getQuestion = (env, user, id) => env.DB.prepare(
-  `SELECT q.*, (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags
+  `SELECT q.*, ${USER_COLS}
    FROM questions q WHERE q.id = ?2`).bind(user, id).first();
 
 // GET /api/question?id=R06-01 … 指定した1問（検索結果から解くとき）
@@ -164,20 +170,22 @@ async function oneQuestion(env, user, url) {
   return q ? json(toPublicQuestion(q)) : json({ error: "問題が見つかりません" }, 404);
 }
 
-// GET /api/search?q=内部統制 SLA … 問題文・選択肢・解説に，すべての語を含む問題
+// GET /api/search?q=内部統制 SLA … 問題文・選択肢・解説・自分のメモに，すべての語を含む問題
 async function search(env, user, url) {
   const words = (url.searchParams.get("q") ?? "").trim().split(/[\s　]+/).filter(Boolean).slice(0, 5);
   if (!words.length) return json({ results: [] });
   // LIKE の % と _ は文字として探す
   const patterns = words.map((w) => `%${w.slice(0, 50).replace(/[\\%_]/g, (c) => "\\" + c)}%`);
   const cond = patterns.map((_, i) =>
-    `(q.body || ' ' || q.choices || ' ' || COALESCE(q.explanation, '')) LIKE ?${i + 2} ESCAPE '\\'`).join(" AND ");
+    `(q.body || ' ' || q.choices || ' ' || COALESCE(q.explanation, '') || ' ' || COALESCE(n.text, '')) LIKE ?${i + 2} ESCAPE '\\'`).join(" AND ");
   const { results } = await env.DB.prepare(`
     SELECT q.id, q.year, q.no, q.category, q.body, q.choices, q.explanation,
            (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags,
            (SELECT b.correct FROM answers b WHERE b.user_id = ?1 AND b.question_id = q.id
-             ORDER BY b.answered_at DESC LIMIT 1) AS last_correct
-    FROM questions q WHERE ${cond}
+             ORDER BY b.answered_at DESC LIMIT 1) AS last_correct,
+           n.text AS note
+    FROM questions q LEFT JOIN notes n ON n.user_id = ?1 AND n.question_id = q.id
+    WHERE ${cond}
     ORDER BY q.year DESC, q.no LIMIT 101`).bind(user, ...patterns).all();
 
   const has = (text) => words.some((w) => (text ?? "").toLowerCase().includes(w.toLowerCase()));
@@ -188,7 +196,8 @@ async function search(env, user, url) {
       flags: JSON.parse(r.flags ?? "[]").filter((c) => FLAG_COLORS.includes(c)),
       last: r.last_correct === null ? null : Boolean(r.last_correct),
       // どこに含まれていたか（解説だけに含まれる問題もあるので）
-      in: [has(r.body) && "問題文", has(r.choices) && "選択肢", has(r.explanation) && "解説"].filter(Boolean),
+      note: r.note ?? "",
+      in: [has(r.body) && "問題文", has(r.choices) && "選択肢", has(r.explanation) && "解説", has(r.note) && "メモ"].filter(Boolean),
     })),
   });
 }
@@ -198,7 +207,7 @@ const EXAM_SIZE = 25;
 async function examQuestions(env, user, url) {
   const years = (url.searchParams.get("year") ?? "").split(",").filter(Boolean).slice(0, 100);
   const { results } = await env.DB.prepare(`
-    SELECT q.*, (SELECT json_group_array(f.color) FROM flags f WHERE f.user_id = ?1 AND f.question_id = q.id) AS flags
+    SELECT q.*, ${USER_COLS}
     FROM questions q WHERE (?2 IS NULL OR q.year IN (SELECT value FROM json_each(?2)))
     ORDER BY RANDOM() LIMIT ${EXAM_SIZE}`).bind(user, years.length ? JSON.stringify(years) : null).all();
   return json({ questions: results.map(toPublicQuestion), minutes: 40 });
@@ -284,7 +293,111 @@ async function submitAnswer(env, user, request) {
     "INSERT INTO answers (user_id, question_id, chosen, correct) VALUES (?, ?, ?, ?)"
   ).bind(user, questionId, chosen, correct ? 1 : 0).run();
 
-  return json({ correct, answer: q.answer, explanation: q.explanation });
+  return json({ correct, answer: q.answer, explanation: q.explanation, history: await answerHistory(env, user, questionId) });
+}
+
+// この問題の自分の記録: 何回解いて何回正解したか、まちがえたときにどれを選んだか
+async function answerHistory(env, user, questionId) {
+  const { results } = await env.DB.prepare(
+    "SELECT chosen, correct, COUNT(*) AS n FROM answers WHERE user_id = ? AND question_id = ? GROUP BY chosen, correct"
+  ).bind(user, questionId).all();
+  const wrongChoices = {};
+  for (const r of results) if (!r.correct) wrongChoices[r.chosen] = r.n;
+  return {
+    attempts: results.reduce((a, r) => a + r.n, 0),
+    correct: results.filter((r) => r.correct).reduce((a, r) => a + r.n, 0),
+    wrongChoices,
+  };
+}
+
+// GET /api/mistakes … よく引っかかる問題（2回以上まちがえた、または最後にまちがえた問題）
+async function mistakes(env, user) {
+  const { results } = await env.DB.prepare(`
+    WITH s AS (
+      SELECT question_id, COUNT(*) AS attempts, SUM(1 - correct) AS wrong, MAX(answered_at) AS last_at
+      FROM answers WHERE user_id = ?1 GROUP BY question_id
+    ), w AS (
+      SELECT question_id, chosen, COUNT(*) AS n,
+             ROW_NUMBER() OVER (PARTITION BY question_id ORDER BY COUNT(*) DESC, MAX(answered_at) DESC) AS rk
+      FROM answers WHERE user_id = ?1 AND correct = 0 GROUP BY question_id, chosen
+    )
+    SELECT q.id, q.year, q.no, q.category, q.body, q.choices, s.attempts, s.wrong,
+           (SELECT b.correct FROM answers b WHERE b.user_id = ?1 AND b.question_id = q.id
+             ORDER BY b.answered_at DESC LIMIT 1) AS last_correct,
+           w.chosen AS trap, w.n AS trap_count
+    FROM s JOIN questions q ON q.id = s.question_id
+    LEFT JOIN w ON w.question_id = q.id AND w.rk = 1
+    WHERE s.wrong >= 1
+    ORDER BY (s.wrong >= 2 OR last_correct = 0) DESC, s.wrong DESC, CAST(s.wrong AS REAL) / s.attempts DESC, s.last_at DESC
+    LIMIT 30`).bind(user).all();
+  return json({
+    results: results.map((r) => ({
+      id: r.id, year: r.year, no: r.no, category: r.category, body: r.body,
+      attempts: r.attempts, wrong: r.wrong, last: Boolean(r.last_correct),
+      // いちばん多く選んでしまった誤りの選択肢
+      trap: r.trap ? { label: r.trap, count: r.trap_count, text: JSON.parse(r.choices)[["ア", "イ", "ウ", "エ"].indexOf(r.trap)] } : null,
+    })),
+  });
+}
+
+// PUT /api/notes  { questionId, text } … メモを保存する（空なら消す）
+async function saveNote(env, user, request) {
+  const body = await request.json().catch(() => null);
+  const questionId = body?.questionId;
+  const text = typeof body?.text === "string" ? body.text.trim() : null;
+  if (typeof questionId !== "string" || text === null || text.length > NOTE_MAX) {
+    return json({ error: `questionId と text（${NOTE_MAX}文字まで）が必要です` }, 400);
+  }
+  if (!text) {
+    await env.DB.prepare("DELETE FROM notes WHERE user_id = ? AND question_id = ?").bind(user, questionId).run();
+    return json({ text: "" });
+  }
+  const q = await env.DB.prepare("SELECT 1 FROM questions WHERE id = ?").bind(questionId).first();
+  if (!q) return json({ error: "問題が見つかりません" }, 404);
+  await env.DB.prepare(`INSERT INTO notes (user_id, question_id, text) VALUES (?1, ?2, ?3)
+    ON CONFLICT (user_id, question_id) DO UPDATE SET text = ?3,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`).bind(user, questionId, text).run();
+  return json({ text });
+}
+
+// 日本時間の今日（YYYY-MM-DD）と、その始まりの UTC 時刻
+function todayJst(now = Date.now()) {
+  const day = new Date(now + 9 * 3600000).toISOString().slice(0, 10);
+  return { day, startUtc: new Date(Date.parse(`${day}T00:00:00Z`) - 9 * 3600000).toISOString() };
+}
+
+// GET /api/goal … 試験日・1日の目標と、今日解いた数
+async function getGoal(env, user) {
+  const { day, startUtc } = todayJst();
+  const [goal, today] = await env.DB.batch([
+    env.DB.prepare("SELECT exam_date, daily_goal FROM goals WHERE user_id = ?").bind(user),
+    env.DB.prepare("SELECT COUNT(*) AS answered, COALESCE(SUM(correct), 0) AS correct FROM answers WHERE user_id = ? AND answered_at >= ?")
+      .bind(user, startUtc),
+  ]);
+  const g = goal.results[0];
+  return json({
+    examDate: g?.exam_date ?? null,
+    dailyGoal: g?.daily_goal ?? null,
+    today: day,
+    todayAnswered: today.results[0].answered,
+    todayCorrect: today.results[0].correct,
+  });
+}
+
+// PUT /api/goal  { examDate: 'YYYY-MM-DD' | null, dailyGoal: 1〜500 | null }
+async function saveGoal(env, user, request) {
+  const body = await request.json().catch(() => null);
+  const examDate = body?.examDate ?? null;
+  const dailyGoal = body?.dailyGoal ?? null;
+  const validDate = examDate === null
+    || (typeof examDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(examDate) && !Number.isNaN(Date.parse(examDate)));
+  const validGoal = dailyGoal === null || (Number.isInteger(dailyGoal) && dailyGoal >= 1 && dailyGoal <= 500);
+  if (!body || !validDate || !validGoal) {
+    return json({ error: "examDate（YYYY-MM-DD か null）と dailyGoal（1〜500 か null）が必要です" }, 400);
+  }
+  await env.DB.prepare(`INSERT INTO goals (user_id, exam_date, daily_goal) VALUES (?1, ?2, ?3)
+    ON CONFLICT (user_id) DO UPDATE SET exam_date = ?2, daily_goal = ?3`).bind(user, examDate, dailyGoal).run();
+  return getGoal(env, user);
 }
 
 // POST /api/flags  { questionId, color: red|yellow|blue, on } … 指定した色の印を付ける／外す
@@ -375,6 +488,10 @@ export default {
       case "GET /api/exam":    return examQuestions(env, user, url);
       case "POST /api/exam":   return submitExam(env, user, request);
       case "GET /api/progress": return progress(env, user);
+      case "GET /api/mistakes": return mistakes(env, user);
+      case "PUT /api/notes":   return saveNote(env, user, request);
+      case "GET /api/goal":    return getGoal(env, user);
+      case "PUT /api/goal":    return saveGoal(env, user, request);
       default:                 return json({ error: "Not Found" }, 404);
     }
   },

@@ -20,6 +20,8 @@
 - Access の既存ポリシー（「自分だけ」、bypass-health、homelab-policy）と IdP（Cloudflare、Google）は他のアプリも使っているので変えない。
 - Cloudflare のリソース名に「dojo」を入れない。
 - 警告（notice）は答えが分かる書き方をしない。
+- 解説を直すときは JSON の形を崩さない（1行の `"explanation"` だけを置き換える）。直したら `node scripts/build-audio.mjs` で音声も作り直す（変わった問題だけ作り直される）。
+- メモ（`notes`）は本人のものだけを返す。`user_id` で必ず絞る。
 - グラフの色は `--chart`（dataviz の検査済み）。分野ごとに色を変えず、分野ごとの小さなグラフを並べる。
 - 読み上げ音声（`public/audio/`、`.audio-cache/`）は git に入れない（公開リポジトリのため）。デプロイは音声があるこのPCから行う。
 - 過去問を載せるときは出典（年度・期・試験区分・時間区分・問番号）を書き、改変したら `modified` に書く（IPA の利用条件）。
@@ -28,7 +30,7 @@
 
 - D1 は SQL に無い番号の値を `bind` するとエラーになる（500）。モードによって使う値が違うときは、渡す値もそろえる。
 - D1 は1文が長すぎると `SQLITE_TOOBIG` になる。シードは1問ずつ INSERT にしている。
-- 変更後は `npm run test:api` を通す（全モード・全絞り込み・模試・検索・進捗を自動で確かめる。ローカルの D1 だけを使う）。API を足したらテストも足す。画面の変更は `wrangler dev` で目でも確かめる。
+- 変更後は `npm run test:api` を通す（全モード・全絞り込み・模試・検索・進捗・メモ・間違え方・目標を自動で確かめる。ローカルの D1 だけを使う）。API を足したらテストも足す。画面の変更は `wrangler dev` で目でも確かめる。
 - ローカルは `.dev.vars` の `DEV_USER` でログイン済み扱いになる（`npx wrangler dev --var DEV_USER:local-test` でもよい）。
 - VOICEPEAK の CLI は1回140文字まで、同時に1つしか動かない（並列にすると失敗する）。1問およそ25秒。
 - 本番に出すのは `npm run deploy`。D1 の変更は `npx wrangler d1 migrations apply sysaudit-db --remote`。

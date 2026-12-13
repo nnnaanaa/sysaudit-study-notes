@@ -221,6 +221,63 @@ await test("進捗", async () => {
   assert(p.weekly.every((w) => new Date(`${w.week}T00:00:00Z`).getUTCDay() === 1), "週が月曜はじまりでない");
 });
 
+// メモ
+await test("メモ", async () => {
+  const word = `テスト用メモ${Date.now()}`;
+  const put = (body) => call("PUT", "/api/notes", body);
+  let r = await put({ questionId: sample.id, text: `  ${word} 1行目\n2行目  ` });
+  assert(r.status === 200 && r.data.text === `${word} 1行目\n2行目`, "メモを保存できない（前後の空白は消す）");
+  const q = await ok("GET", `/api/question?id=${sample.id}`);
+  assert(q.note.startsWith(word), "問題にメモが付いていない");
+  r = await put({ questionId: sample.id, text: `${word} 上書き` });
+  assert((await ok("GET", `/api/question?id=${sample.id}`)).note === `${word} 上書き`, "上書きできない");
+  const found = await ok("GET", `/api/search?q=${encodeURIComponent(word)}`);
+  assert(found.results.length === 1 && found.results[0].id === sample.id && found.results[0].in.includes("メモ"), "メモで検索できない");
+  const next = await ok("GET", `/api/next?mode=random&year=${sample.year}&category=${encodeURIComponent(sample.category ?? "")}`);
+  assert(typeof next.note === "string", "出題に note がない");
+  r = await put({ questionId: sample.id, text: "   " });
+  assert(r.status === 200 && (await ok("GET", `/api/question?id=${sample.id}`)).note === "", "空にすると消えない");
+  assert((await put({ questionId: sample.id, text: "x".repeat(2001) })).status === 400, "長すぎるメモが通る");
+  assert((await put({ questionId: "NOPE", text: "a" })).status === 404, "存在しない問題");
+  assert((await put({ questionId: sample.id })).status === 400, "text なし");
+});
+
+// 間違え方の分析
+await test("回答の記録（history）", async () => {
+  const before = await ok("POST", "/api/answers", { questionId: sample.id, chosen: wrongChoice });
+  const h = before.history;
+  assert(h && h.attempts >= 3 && h.correct + Object.values(h.wrongChoices).reduce((a, b) => a + b, 0) === h.attempts,
+    `history の数が合わない: ${JSON.stringify(h)}`);
+  assert(h.wrongChoices[wrongChoice] >= 2, "まちがえた選択肢が数えられていない");
+  assert(!(right.answer in h.wrongChoices), "正解が誤りの選択肢に入っている");
+});
+await test("よく引っかかる問題", async () => {
+  const m = await ok("GET", "/api/mistakes");
+  const hit = m.results.find((x) => x.id === sample.id);
+  assert(hit, "まちがえた問題が出ない");
+  assert(hit.wrong >= 2 && hit.trap?.label === wrongChoice && typeof hit.trap.text === "string", `trap が違う: ${JSON.stringify(hit.trap)}`);
+  assert(m.results.length <= 30, "30件を超えた");
+  assert(!("answer" in hit) && !("explanation" in hit), "正解・解説が入っている");
+});
+
+// 試験日と1日の目標
+await test("試験日と目標", async () => {
+  const put = (body) => call("PUT", "/api/goal", body);
+  let g = await ok("GET", "/api/goal");
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(g.today) && typeof g.todayAnswered === "number", "今日の数がない");
+  assert(g.todayAnswered >= 20, `今日の回答数が少ない: ${g.todayAnswered}`);
+  let r = await put({ examDate: "2027-04-18", dailyGoal: 30 });
+  assert(r.status === 200 && r.data.examDate === "2027-04-18" && r.data.dailyGoal === 30, "保存できない");
+  g = await ok("GET", "/api/goal");
+  assert(g.examDate === "2027-04-18" && g.dailyGoal === 30, "保存した値が返らない");
+  for (const bad of [{ examDate: "2027/04/18", dailyGoal: 30 }, { examDate: null, dailyGoal: 0 },
+    { examDate: null, dailyGoal: 1.5 }, { examDate: "2027-13-45", dailyGoal: 10 }]) {
+    assert((await put(bad)).status === 400, `不正な値が通る: ${JSON.stringify(bad)}`);
+  }
+  r = await put({ examDate: null, dailyGoal: null });
+  assert(r.status === 200 && r.data.examDate === null && r.data.dailyGoal === null, "消せない");
+});
+
 // 成績・エラー
 await test("成績", async () => {
   const s = await ok("GET", "/api/stats");
