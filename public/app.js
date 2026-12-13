@@ -1147,7 +1147,6 @@ async function loadMistakes() {
       if (i >= MISTAKES_SHOWN) li.classList.add("is-extra");
       const btn = el("button", "mistake-btn");
       btn.type = "button";
-      btn.title = x.body;
       btn.append(
         el("span", "mistake-id", `${yearLabel(x.year)} 問${x.no}`),
         el("span", "mistake-cat", x.category || ""),
