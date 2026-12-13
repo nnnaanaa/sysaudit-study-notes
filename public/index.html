@@ -96,6 +96,19 @@
           </div>
         </div>
         <p class="quiz-notice" id="q-notice" role="note" hidden><span class="quiz-notice-title">⚠ 現在の法令・基準との違い</span><span id="q-notice-text"></span></p>
+        <!-- 読み上げ（音声は VOICEPEAK で事前に作ったもの。音声がない問題では出さない） -->
+        <div class="quiz-speak" id="speak-bar" hidden>
+          <button class="quiz-speak-button" id="speak-question" type="button" aria-pressed="false" title="問題文と選択肢を読み上げる（V）"><span class="quiz-speak-icon" aria-hidden="true">▶</span><span class="quiz-speak-label">問題を聞く</span></button>
+          <label class="quiz-speak-rate" title="読み上げの速さ">
+            <select id="speak-rate" aria-label="読み上げの速さ">
+              <option value="1">×1.0</option>
+              <option value="1.25">×1.25</option>
+              <option value="1.5">×1.5</option>
+              <option value="1.75">×1.75</option>
+              <option value="2">×2.0</option>
+            </select>
+          </label>
+        </div>
         <p class="quiz-question" id="q-body"></p>
         <figure class="quiz-figure" id="q-figure" hidden><img id="q-image" alt=""></figure>
         <ol class="quiz-choices" id="q-choices"></ol>
@@ -103,6 +116,7 @@
         <div class="quiz-feedback" id="feedback" hidden>
           <div class="quiz-verdict" id="verdict"></div>
           <p class="quiz-answer-line" id="answer-line"></p>
+          <button class="quiz-speak-button" id="speak-explain" type="button" aria-pressed="false" title="解説を読み上げる（V）" hidden><span class="quiz-speak-icon" aria-hidden="true">▶</span><span class="quiz-speak-label">解説を聞く</span></button>
           <p class="quiz-explain" id="explanation"></p>
         </div>
 
@@ -112,7 +126,7 @@
         </div>
         <div class="quiz-source" id="q-source"></div>
       </div>
-      <p class="quiz-hint">キーボード: 1〜4 で回答、Enter で次の問題、Shift+1〜4 で選択肢に取り消し線、B・Y・R で青・黄・赤の印を付ける／外す</p>
+      <p class="quiz-hint">キーボード: 1〜4 で回答、Enter で次の問題、Shift+1〜4 で選択肢に取り消し線、B・Y・R で青・黄・赤の印を付ける／外す、V で読み上げ／停止</p>
     </section>
 
     <!-- ===== 問題がないとき ===== -->

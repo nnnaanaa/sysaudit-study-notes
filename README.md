@@ -10,7 +10,8 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 - **Flags in three colours** (blue, yellow, red): use them however you like, then practise one colour at a time
 - **Outdated-content warnings**: questions whose laws or standards have changed since the exam (e.g. システム監査基準 revised in 2023, ITIL 4, 下請法 → 取適法) show a note before you answer, without giving the answer away
 - **Stats**: overall and per-category / per-year accuracy
-- Keyboard: `1`–`4` to answer, `Enter` for the next question, `B` / `Y` / `R` to toggle flags
+- **Read aloud**: play the question (with its choices) or the explanation, at 1.0×–2.0× speed. The audio is made in advance with VOICEPEAK (see below)
+- Keyboard: `1`–`4` to answer, `Enter` for the next question, `B` / `Y` / `R` to toggle flags, `Shift`+`1`–`4` to strike out a choice, `V` to play / stop the audio
 - Light and dark themes
 
 > The explanations were written for this app and are **not official**. The warnings reflect the situation as of December 2026.
@@ -26,6 +27,8 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 | `seed/data/*.json` | Past questions, one file per year |
 | `scripts/build-seed.mjs` | Builds `seed/questions.sql` from `seed/data/` |
 | `scripts/notices.mjs` | Rules that attach outdated-content warnings |
+| `scripts/build-audio.mjs` | Makes the read-aloud audio with VOICEPEAK |
+| `scripts/tts-readings.mjs` | Text clean-up and a pronunciation list for the audio |
 | `wrangler.jsonc` | Worker, D1 and Access settings |
 
 ### API
@@ -100,6 +103,18 @@ npm run db:questions:remote   # production
 ```
 
 A new image also needs `npm run deploy`.
+
+## Read-aloud audio
+
+The audio is made on a Windows PC that has VOICEPEAK installed, and is **not in this repository** (`public/audio/` is git-ignored: generated voices are not for redistribution). `npm run deploy` uploads whatever is in `public/audio/`, so deploy from that PC; without the folder the site works and simply shows no audio buttons.
+
+```
+node scripts/build-audio.mjs                # all questions (about 3 hours; finished files are skipped)
+node scripts/build-audio.mjs --only R07-01  # some questions
+node scripts/build-audio.mjs --dry --year R07   # show the text that would be read
+```
+
+It reads at most 140 characters per VOICEPEAK call and caches each piece in `.audio-cache/`. To fix a mispronunciation, add the word to `scripts/tts-readings.mjs` and run the script again: only the changed pieces are remade. Then `npm run deploy`.
 
 ## Terms of use for IPA past questions
 

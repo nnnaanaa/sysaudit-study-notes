@@ -161,6 +161,7 @@ async function loadNext() {
     return;
   }
 
+  stopSpeech();
   current = q;
   answered = false;
   session.seen.push(q.id);
@@ -209,6 +210,8 @@ async function loadNext() {
     })
   );
 
+  $("speak-bar").hidden = !hasAudio(q.id);
+  $("speak-explain").hidden = true;
   $("feedback").hidden = true;
   $("feedback").className = "quiz-feedback";
   $("next").hidden = true;
@@ -282,6 +285,69 @@ function toggleStrike(i) {
   strike.setAttribute("aria-label", on ? `${LABELS[i]}の取り消し線を外す` : `${LABELS[i]}を消す`);
 }
 
+// ---------- 読み上げ ----------
+// 音声は scripts/build-audio.mjs が public/audio/ に作る（<問題ID>-q.mp3 / -e.mp3）。
+// index.json にある問題だけボタンを出す（音声を作っていない環境ではボタンが出ないだけ）
+let audioIds = new Set();
+const hasAudio = (id) => audioIds.has(id);
+fetch("/audio/index.json")
+  .then((r) => (r.ok ? r.json() : []))
+  .then((ids) => {
+    audioIds = new Set(ids);
+    if (current) {
+      $("speak-bar").hidden = !hasAudio(current.id);
+      if (answered) $("speak-explain").hidden = !($("explanation").textContent && hasAudio(current.id));
+    }
+  })
+  .catch(() => {});
+
+const RATE_KEY = "sysaudit-speech-rate";
+const player = new Audio();
+let playing = null; // 再生中の種類（"q" | "e"）
+
+$("speak-rate").value = localStorage.getItem(RATE_KEY) ?? "1";
+if (!$("speak-rate").value) $("speak-rate").value = "1"; // 保存値が選択肢にないとき
+$("speak-rate").addEventListener("change", () => {
+  player.playbackRate = Number($("speak-rate").value);
+  localStorage.setItem(RATE_KEY, $("speak-rate").value);
+});
+
+function renderSpeech() {
+  for (const [kind, id, label] of [["q", "speak-question", "問題を聞く"], ["e", "speak-explain", "解説を聞く"]]) {
+    const on = playing === kind;
+    const b = $(id);
+    b.classList.toggle("is-playing", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.querySelector(".quiz-speak-icon").textContent = on ? "■" : "▶";
+    b.querySelector(".quiz-speak-label").textContent = on ? "止める" : label;
+  }
+}
+
+function stopSpeech() {
+  player.pause();
+  playing = null;
+  renderSpeech();
+}
+
+async function toggleSpeech(kind) {
+  if (!current || !hasAudio(current.id)) return;
+  if (playing === kind) return stopSpeech();
+  player.pause();
+  player.src = `/audio/${current.id}-${kind}.mp3`;
+  player.playbackRate = Number($("speak-rate").value) || 1; // src を変えると速さが戻るブラウザがあるので毎回設定する
+  playing = kind;
+  renderSpeech();
+  try {
+    await player.play();
+  } catch (e) {
+    if (e.name !== "AbortError") showError("音声を再生できませんでした。");
+    if (playing === kind) stopSpeech();
+  }
+}
+player.addEventListener("ended", stopSpeech);
+$("speak-question").addEventListener("click", () => toggleSpeech("q"));
+$("speak-explain").addEventListener("click", () => toggleSpeech("e"));
+
 // ---------- 回答 ----------
 async function answer(chosen) {
   if (answered) return;
@@ -309,6 +375,7 @@ async function answer(chosen) {
   $("verdict").textContent = r.correct ? "正解" : "不正解";
   $("answer-line").textContent = r.correct ? `正解は ${r.answer}` : `正解は ${r.answer}（あなたの回答: ${chosen}）`;
   $("explanation").textContent = r.explanation ?? "";
+  $("speak-explain").hidden = !(r.explanation && hasAudio(current.id));
   fb.hidden = false;
 
   $("q-score").textContent = `正解 ${session.correct}/${session.count}`;
@@ -332,6 +399,7 @@ $("quit").addEventListener("click", backHome);
 $("back").addEventListener("click", backHome);
 
 function backHome() {
+  stopSpeech();
   session = null;
   show("home");
   loadHome();
@@ -342,6 +410,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && answered) {
     e.preventDefault();
     loadNext();
+    return;
+  }
+  // V で読み上げ（回答前は問題、回答後は解説）。もう一度押すと止める
+  if (e.key.toLowerCase() === "v" && !e.shiftKey) {
+    const kind = answered && !$("speak-explain").hidden ? "e" : "q";
+    if (kind === "e" || !$("speak-bar").hidden) toggleSpeech(kind);
     return;
   }
   // R・Y・B で赤・黄・青の印

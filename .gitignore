@@ -5,3 +5,7 @@ node_modules/
 # Generated from seed/data/*.json by scripts/build-seed.mjs
 seed/questions.sql
 .claude/
+
+# Voice audio made by scripts/build-audio.mjs (VOICEPEAK output; not for redistribution)
+public/audio/
+.audio-cache/
