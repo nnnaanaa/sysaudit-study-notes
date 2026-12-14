@@ -490,8 +490,6 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
 .quiz-term:hover, .quiz-term:focus-visible { border-color: var(--accent); color: var(--accent); }
 
 /* ---------- 用語集 ---------- */
-.topbar-link { flex-shrink: 0; white-space: nowrap; margin-right: 0.5rem; padding: 0.3rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-.topbar-link:hover, .topbar-link:focus-visible { border-color: var(--accent); color: var(--accent); }
 .glossary-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .glossary-head h2 { margin-top: 0; }
 .glossary-tools { display: grid; gap: 0.6rem; margin: 0.8rem 0 0.4rem; }
@@ -568,3 +566,11 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
   .lesson-q-btn .mistake-cat { grid-column: 1 / -1; grid-row: 2; }
   .lesson-q-btn .mistake-trap { grid-column: 2; grid-row: 1; }
 }
+
+/* ---------- ハンバーガーメニュー ---------- */
+.menu { position: relative; flex-shrink: 0; }
+.menu-toggle[aria-expanded="true"] { background: var(--active-bg); color: var(--accent); }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 0.4rem); min-width: 10rem; padding: 0.3rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elevated); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); display: grid; }
+.menu-panel[hidden] { display: none; }
+.menu-item { padding: 0.55rem 0.8rem; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--accent-soft); color: var(--accent); }

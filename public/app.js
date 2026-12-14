@@ -1646,3 +1646,23 @@ $("lesson-speak").addEventListener("click", async () => {
     if (playing === "lesson") stopSpeech();
   }
 });
+
+// ---------- ハンバーガーメニュー ----------
+function setMenu(open) {
+  $("menu-panel").hidden = !open;
+  $("menu-toggle").setAttribute("aria-expanded", String(open));
+}
+$("menu-toggle").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setMenu($("menu-panel").hidden);
+});
+$("menu-panel").addEventListener("click", () => setMenu(false)); // 項目を選んだら閉じる
+document.addEventListener("click", (e) => {
+  if (!$("menu-panel").hidden && !e.target.closest(".menu")) setMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("menu-panel").hidden) {
+    setMenu(false);
+    $("menu-toggle").focus();
+  }
+});
