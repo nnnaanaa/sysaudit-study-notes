@@ -86,7 +86,7 @@ export function explanationSpeech(q) {
   return q.explanation ? `解説。\n${toSpeech(q.explanation)}` : "";
 }
 
-// 「学ぶ」の章（seed/lessons.json）。表は1行ずつ「見出し、中身」の形で読む
+// 「基礎講座」の章（seed/lessons.json）。表は1行ずつ「見出し、中身」の形で読む
 export function lessonSpeech(l, no) {
   const parts = [`第${no}章。${toSpeech(l.title)}。`, toSpeech(l.summary)];
   for (const s of l.sections) {

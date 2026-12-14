@@ -517,7 +517,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
   .term-desc, .term-qs, .term-solve { margin-left: 0.9rem; }
 }
 
-/* ---------- 学ぶ ---------- */
+/* ---------- 基礎講座 ---------- */
 .learn-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; padding: 0.7rem 1rem; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
 .learn-banner[hidden] { display: none; }
 .learn-banner-text { display: grid; gap: 0.1rem; }

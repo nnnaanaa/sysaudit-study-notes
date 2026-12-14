@@ -1461,7 +1461,7 @@ $("glossary-back").addEventListener("click", () => {
   show(glossaryReturn);
 });
 
-// ---------- 学ぶ ----------
+// ---------- 基礎講座 ----------
 // 章は seed/lessons.json から作る。本文の blocks は 文字列（段落）／{list}／{point}／{table}
 let lessonCurrent = null; // 開いている章
 
@@ -1581,7 +1581,7 @@ function renderLessonQuestions(l) {
     const last = el("span", "mistake-trap", q.last == null ? "未回答" : q.last ? "前回 ○" : "前回 ×");
     if (q.last != null) last.classList.add(q.last ? "is-ok" : "is-ng");
     b.append(el("span", "mistake-id", shortQ(q.id)), el("span", "mistake-cat", q.body), last);
-    b.addEventListener("click", () => startList([q.id], `学ぶ：第${Number(l.id.slice(1))}章`));
+    b.addEventListener("click", () => startList([q.id], `基礎講座：第${Number(l.id.slice(1))}章`));
     li.append(b);
     return li;
   }));
@@ -1610,7 +1610,7 @@ $("lesson-read").addEventListener("click", async () => {
 });
 $("lesson-solve").addEventListener("click", () => {
   if (!lessonCurrent || exam) return;
-  startList(lessonCurrent.questions.map((q) => q.id), `学ぶ：第${Number(lessonCurrent.id.slice(1))}章の確認問題`);
+  startList(lessonCurrent.questions.map((q) => q.id), `基礎講座：第${Number(lessonCurrent.id.slice(1))}章の確認問題`);
 });
 $("lesson-prev").addEventListener("click", () => lessonCurrent?.prev && openLesson(lessonCurrent.prev.id).catch((e) => showError(e.message)));
 $("lesson-next").addEventListener("click", () => lessonCurrent?.next && openLesson(lessonCurrent.next.id).catch((e) => showError(e.message)));

@@ -5,7 +5,7 @@
 //   node scripts/build-audio.mjs --year R06
 //   node scripts/build-audio.mjs --dry           読み上げる文だけ表示
 //
-// 出力: public/audio/<問題ID>-q.mp3（問題文＋選択肢）, <問題ID>-e.mp3（解説）, <章ID>.mp3（「学ぶ」の章）,
+// 出力: public/audio/<問題ID>-q.mp3（問題文＋選択肢）, <問題ID>-e.mp3（解説）, <章ID>.mp3（「基礎講座」の章）,
 //       public/audio/index.json（音声がある問題IDと章IDの一覧。画面はこれを見てボタンを出す）
 // 音声は git に入れない（.gitignore）。デプロイすると Static Assets として配信され、
 // サイト全体と同じく Access の内側にある。
@@ -157,7 +157,7 @@ for (const { id, q } of targets) {
   }
 }
 
-// 「学ぶ」の章
+// 「基礎講座」の章
 const lessons = JSON.parse(fs.readFileSync(path.join(root, "seed", "lessons.json"), "utf8")).lessons;
 const lessonTargets = lessons.filter((l) => (!only || only.includes(l.id)) && !year);
 for (const l of lessonTargets) {

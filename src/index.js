@@ -344,7 +344,7 @@ async function glossary(env) {
   });
 }
 
-// GET /api/lessons … 「学ぶ」の章の一覧。読んだかどうかと，確認問題の進み具合（最後の回答が正解の数）を付ける
+// GET /api/lessons … 「基礎講座」の章の一覧。読んだかどうかと，確認問題の進み具合（最後の回答が正解の数）を付ける
 async function lessonList(env, user) {
   const { results } = await env.DB.prepare(`
     SELECT l.id, l.title, l.summary, json_array_length(l.questions) AS total,

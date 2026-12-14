@@ -3,7 +3,7 @@
 //   npm run test:api
 //
 // ローカルの D1 にマイグレーションを当て、wrangler dev を専用のポート・テスト用ユーザーで起動し、
-// 全モード・全絞り込み・印・回答・模試・検索・進捗・メモ・目標・よく出る問題・用語集・学ぶ・エラー時の応答を確かめて、最後にサーバーを止める。
+// 全モード・全絞り込み・印・回答・模試・検索・進捗・メモ・目標・よく出る問題・用語集・基礎講座・エラー時の応答を確かめて、最後にサーバーを止める。
 // 回答や印はテスト用ユーザー（api-test）の分だけが増える。本番には触らない。
 
 import { spawn, spawnSync } from "node:child_process";
@@ -260,8 +260,8 @@ await test("よく引っかかる問題", async () => {
   assert(!("answer" in hit) && !("explanation" in hit), "正解・解説が入っている");
 });
 
-// 学ぶ（章の一覧・本文・読んだ印）
-await test("学ぶ", async () => {
+// 基礎講座（章の一覧・本文・読んだ印）
+await test("基礎講座", async () => {
   const list = await ok("GET", "/api/lessons");
   assert(list.lessons.length >= 10 && list.lessons[0].id === "L01", `章が足りない: ${list.lessons.length}`);
   for (const l of list.lessons) assert(l.title && l.summary && l.total >= 1 && typeof l.read === "boolean" && l.solved <= l.total, `章の形が違う: ${JSON.stringify(l)}`);

@@ -13,7 +13,7 @@
 - `scripts/notices.mjs` — 法令・基準が変わった問題に警告を付けるルール。
 - `scripts/related.mjs` — 何度も出ている同じ問題のまとまり（`repeat_group`）と、用語集の用語に関連する問題を作る。build-seed.mjs から呼ぶ。
 - `seed/glossary.json` — 用語集。用語・分野・説明・言い換え（関連する問題を探すため。`re:` で正規表現）。
-- `seed/lessons.json` — 「学ぶ」の章（システム監査の中核を基礎から）。本文の blocks は 段落／`list`／`point`（試験のポイント）／`table`。確認問題は章の `terms`（用語集の用語）が中心の過去問から build-seed.mjs が選ぶ（最大12問）。足りない章は `questions` で足す。
+- `seed/lessons.json` — 「基礎講座」の章（システム監査の中核を基礎から）。本文の blocks は 段落／`list`／`point`（試験のポイント）／`table`。確認問題は章の `terms`（用語集の用語）が中心の過去問から build-seed.mjs が選ぶ（最大12問）。足りない章は `questions` で足す。
 - `scripts/test-api.mjs` — API の自動テスト（`npm run test:api`）。専用ポートで wrangler dev を起動して止める。
 - `scripts/build-audio.mjs` — VOICEPEAK（このPCの `C:\Program Files\VOICEPEAK`、話者 Koharu Rikka）で読み上げ音声を `public/audio/` に作る。読みの辞書は `scripts/tts-readings.mjs`。
 
@@ -26,7 +26,7 @@
 - 解説を直すときは JSON の形を崩さない（1行の `"explanation"` だけを置き換える）。直したら `node scripts/build-audio.mjs` で音声も作り直す（変わった問題だけ作り直される）。
 - 用語集の説明は今の法令・基準に合わせる（解説と同じく公式ではない）。用語を足したら、関連する問題が出るか（build-seed.mjs の警告）と、短い言い換えが別の語に当たっていないかを確かめる。
 - 同じ問題のまとめ方（scripts/related.mjs のしきい値）を変えたら、`npm run test:api` の「よく出る問題」で、違う問題がまとまっていないかを確かめる。
-- 「学ぶ」の本文は今の基準に合わせ（システム監査基準・システム管理基準は令和5年版），初めて学ぶ人に分かる言葉で書く。確かでない条文番号などは書かない。直したら `node scripts/build-audio.mjs --only L01` のように章の音声も作り直す。
+- 「基礎講座」の本文は今の基準に合わせ（システム監査基準・システム管理基準は令和5年版），初めて学ぶ人に分かる言葉で書く。確かでない条文番号などは書かない。直したら `node scripts/build-audio.mjs --only L01` のように章の音声も作り直す。
 - メモ（`notes`）は本人のものだけを返す。`user_id` で必ず絞る。
 - グラフの色は `--chart`（dataviz の検査済み）。分野ごとに色を変えず、分野ごとの小さなグラフを並べる。
 - 読み上げ音声（`public/audio/`、`.audio-cache/`）は git に入れない（公開リポジトリのため）。デプロイは音声があるこのPCから行う。

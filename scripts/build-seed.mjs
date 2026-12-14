@@ -56,7 +56,7 @@ glossary.forEach((t, i) => {
   lines.push(`INSERT INTO terms (term, category, description, questions, sort) VALUES ${values([t.term, t.category, t.desc, JSON.stringify(links[i]), i])};`);
 });
 
-// 「学ぶ」の章：確認問題は，章の用語が中心になっている過去問（当てはまる用語が多い順，新しい順に最大12問）
+// 「基礎講座」の章：確認問題は，章の用語が中心になっている過去問（当てはまる用語が多い順，新しい順に最大12問）
 const MAX_LESSON_QUESTIONS = 12;
 const lessons = JSON.parse(readFileSync(new URL("../seed/lessons.json", import.meta.url), "utf8")).lessons;
 const termIndex = new Map(glossary.map((t, i) => [t.term, i]));
@@ -71,7 +71,7 @@ lessons.forEach((l, i) => {
   const picked = [...score].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0])).map(([id]) => id);
   const ids = [...new Set([...(l.questions ?? []), ...picked])].slice(0, MAX_LESSON_QUESTIONS);
   for (const id of ids) if (!questions.some((q) => q.id === id)) throw new Error(`lessons.json ${l.id}: 問題 ${id} がない`);
-  if (!ids.length) console.warn(`学ぶ: 「${l.title}」に確認問題がありません`);
+  if (!ids.length) console.warn(`基礎講座: 「${l.title}」に確認問題がありません`);
   lines.push(`INSERT INTO lessons (id, title, summary, sections, terms, questions, sort) VALUES ${values([l.id, l.title, l.summary,
     JSON.stringify(l.sections), JSON.stringify(l.terms), JSON.stringify(ids), i])};`);
 });
@@ -79,4 +79,4 @@ lessons.forEach((l, i) => {
 const sql = "-- このファイルは scripts/build-seed.mjs が seed/data/*.json，seed/glossary.json，seed/lessons.json から作ります（直接編集しない）\n" + lines.join("\n") + "\n";
 writeFileSync(new URL("../seed/questions.sql", import.meta.url), sql);
 const groups = new Set([...repeats.values()].filter((r) => r.count > 1).map((r) => r.group)).size;
-console.log(`seed/questions.sql: ${questions.length} 問（2回以上出ている問題 ${groups} 組），用語 ${glossary.length} 語，学ぶ ${lessons.length} 章`);
+console.log(`seed/questions.sql: ${questions.length} 問（2回以上出ている問題 ${groups} 組），用語 ${glossary.length} 語，基礎講座 ${lessons.length} 章`);
