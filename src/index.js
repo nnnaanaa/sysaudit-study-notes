@@ -344,6 +344,59 @@ async function glossary(env) {
   });
 }
 
+// GET /api/lessons … 「学ぶ」の章の一覧。読んだかどうかと，確認問題の進み具合（最後の回答が正解の数）を付ける
+async function lessonList(env, user) {
+  const { results } = await env.DB.prepare(`
+    SELECT l.id, l.title, l.summary, json_array_length(l.questions) AS total,
+           (SELECT r.read_at FROM lesson_reads r WHERE r.user_id = ?1 AND r.lesson_id = l.id) AS read_at,
+           (SELECT COUNT(*) FROM json_each(l.questions) j
+             WHERE (SELECT a.correct FROM answers a WHERE a.user_id = ?1 AND a.question_id = j.value
+                    ORDER BY a.answered_at DESC LIMIT 1) = 1) AS solved
+    FROM lessons l ORDER BY l.sort`).bind(user).all();
+  return json({
+    lessons: results.map((r) => ({ id: r.id, title: r.title, summary: r.summary, total: r.total, solved: r.solved, read: r.read_at != null })),
+  });
+}
+
+// GET /api/lesson?id=L01 … 章の本文と確認問題（正解・解説は返さない）
+async function oneLesson(env, user, url) {
+  const id = url.searchParams.get("id") ?? "";
+  const l = await env.DB.prepare(`
+    SELECT l.*, (SELECT r.read_at FROM lesson_reads r WHERE r.user_id = ?1 AND r.lesson_id = l.id) AS read_at
+    FROM lessons l WHERE l.id = ?2`).bind(user, id).first();
+  if (!l) return json({ error: "章が見つかりません" }, 404);
+  const { results } = await env.DB.prepare(`
+    SELECT q.id, q.year, q.no, q.category, q.body,
+           (SELECT a.correct FROM answers a WHERE a.user_id = ?1 AND a.question_id = q.id
+             ORDER BY a.answered_at DESC LIMIT 1) AS last_correct
+    FROM json_each(?2) j JOIN questions q ON q.id = j.value ORDER BY j.key`).bind(user, l.questions).all();
+  const { results: around } = await env.DB.prepare("SELECT id, title FROM lessons ORDER BY sort").all();
+  const i = around.findIndex((x) => x.id === l.id);
+  return json({
+    id: l.id, title: l.title, summary: l.summary,
+    sections: JSON.parse(l.sections), terms: JSON.parse(l.terms), read: l.read_at != null,
+    questions: results.map((r) => ({ id: r.id, year: r.year, no: r.no, category: r.category, body: r.body,
+      last: r.last_correct == null ? null : r.last_correct === 1 })),
+    prev: around[i - 1] ?? null, next: around[i + 1] ?? null,
+  });
+}
+
+// PUT /api/lesson-read {lessonId, read} … 章を読んだ印を付ける／外す
+async function setLessonRead(env, user, request) {
+  const body = await request.json().catch(() => null);
+  const lessonId = body?.lessonId;
+  if (typeof lessonId !== "string" || typeof body.read !== "boolean") return json({ error: "lessonId と read が必要です" }, 400);
+  const exists = await env.DB.prepare("SELECT 1 FROM lessons WHERE id = ?1").bind(lessonId).first();
+  if (!exists) return json({ error: "章が見つかりません" }, 404);
+  if (body.read) {
+    await env.DB.prepare(`INSERT INTO lesson_reads (user_id, lesson_id, read_at) VALUES (?1, ?2, ?3)
+      ON CONFLICT (user_id, lesson_id) DO NOTHING`).bind(user, lessonId, Date.now()).run();
+  } else {
+    await env.DB.prepare("DELETE FROM lesson_reads WHERE user_id = ?1 AND lesson_id = ?2").bind(user, lessonId).run();
+  }
+  return json({ lessonId, read: body.read });
+}
+
 // GET /api/mistakes … よく引っかかる問題（2回以上まちがえた、または最後にまちがえた問題）
 async function mistakes(env, user) {
   const { results } = await env.DB.prepare(`
@@ -525,6 +578,9 @@ export default {
       case "GET /api/mistakes": return mistakes(env, user);
       case "GET /api/frequent": return frequent(env, user);
       case "GET /api/glossary": return glossary(env);
+      case "GET /api/lessons":  return lessonList(env, user);
+      case "GET /api/lesson":   return oneLesson(env, user, url);
+      case "PUT /api/lesson-read": return setLessonRead(env, user, request);
       case "PUT /api/notes":   return saveNote(env, user, request);
       case "GET /api/goal":    return getGoal(env, user);
       case "PUT /api/goal":    return saveGoal(env, user, request);

@@ -85,3 +85,28 @@ export function questionSpeech(q) {
 export function explanationSpeech(q) {
   return q.explanation ? `解説。\n${toSpeech(q.explanation)}` : "";
 }
+
+// 「学ぶ」の章（seed/lessons.json）。表は1行ずつ「見出し、中身」の形で読む
+export function lessonSpeech(l, no) {
+  const parts = [`第${no}章。${toSpeech(l.title)}。`, toSpeech(l.summary)];
+  for (const s of l.sections) {
+    parts.push(`${toSpeech(s.heading)}。`);
+    for (const b of s.blocks) {
+      if (typeof b === "string") parts.push(toSpeech(b));
+      else if (b.list) parts.push(...b.list.map((x) => `${toSpeech(x).replace(/[。]$/, "")}。`));
+      else if (b.point) parts.push(`試験のポイント。${toSpeech(b.point)}`);
+      else if (b.table) {
+        const { head, rows } = b.table;
+        for (const row of rows) {
+          const cells = row.map((c, i) => {
+            if (!c) return "";
+            const h = head[i];
+            return h ? `${toSpeech(h)}、${toSpeech(c).replace(/[。]$/, "")}。` : `${toSpeech(c).replace(/[。]$/, "")}。`;
+          });
+          parts.push(cells.filter(Boolean).join(""));
+        }
+      }
+    }
+  }
+  return parts.join("\n");
+}

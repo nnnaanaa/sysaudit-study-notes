@@ -3,7 +3,7 @@
 //   npm run test:api
 //
 // ローカルの D1 にマイグレーションを当て、wrangler dev を専用のポート・テスト用ユーザーで起動し、
-// 全モード・全絞り込み・印・回答・模試・検索・進捗・メモ・目標・よく出る問題・用語集・エラー時の応答を確かめて、最後にサーバーを止める。
+// 全モード・全絞り込み・印・回答・模試・検索・進捗・メモ・目標・よく出る問題・用語集・学ぶ・エラー時の応答を確かめて、最後にサーバーを止める。
 // 回答や印はテスト用ユーザー（api-test）の分だけが増える。本番には触らない。
 
 import { spawn, spawnSync } from "node:child_process";
@@ -258,6 +258,27 @@ await test("よく引っかかる問題", async () => {
   assert(hit.wrong >= 2 && hit.trap?.label === wrongChoice && typeof hit.trap.text === "string", `trap が違う: ${JSON.stringify(hit.trap)}`);
   assert(m.results.length <= 30, "30件を超えた");
   assert(!("answer" in hit) && !("explanation" in hit), "正解・解説が入っている");
+});
+
+// 学ぶ（章の一覧・本文・読んだ印）
+await test("学ぶ", async () => {
+  const list = await ok("GET", "/api/lessons");
+  assert(list.lessons.length >= 10 && list.lessons[0].id === "L01", `章が足りない: ${list.lessons.length}`);
+  for (const l of list.lessons) assert(l.title && l.summary && l.total >= 1 && typeof l.read === "boolean" && l.solved <= l.total, `章の形が違う: ${JSON.stringify(l)}`);
+  const l = await ok("GET", "/api/lesson?id=L06");
+  assert(l.sections.length && l.sections.every((s) => s.heading && s.blocks.length), "本文がない");
+  assert(l.questions.some((q) => q.id === "H28-05") && l.questions.length <= 12, `確認問題が違う: ${l.questions.map((q) => q.id)}`);
+  assert(l.questions.every((q) => !("answer" in q) && !("explanation" in q)), "正解・解説が入っている");
+  assert(l.prev?.id === "L05" && l.next?.id === "L07", "前後の章が違う");
+  assert((await call("GET", "/api/lesson?id=L99")).status === 404, "ない章で 404 にならない");
+  const put = (body) => call("PUT", "/api/lesson-read", body);
+  assert((await put({ lessonId: "L06", read: true })).status === 200, "読んだ印を付けられない");
+  assert((await put({ lessonId: "L06", read: true })).status === 200, "2回付けると失敗する");
+  assert((await ok("GET", "/api/lesson?id=L06")).read === true, "読んだ印が返らない");
+  assert((await ok("GET", "/api/lessons")).lessons.find((x) => x.id === "L06").read, "一覧に読んだ印が出ない");
+  assert((await put({ lessonId: "L06", read: false })).status === 200 && (await ok("GET", "/api/lesson?id=L06")).read === false, "読んだ印を外せない");
+  for (const bad of [{ lessonId: "L06" }, { lessonId: 6, read: true }, { read: true }]) assert((await put(bad)).status === 400, `不正な値が通る: ${JSON.stringify(bad)}`);
+  assert((await put({ lessonId: "L99", read: true })).status === 404, "ない章に印が付く");
 });
 
 // 図・表を画像で載せた問題（代替テキストも検索できる）

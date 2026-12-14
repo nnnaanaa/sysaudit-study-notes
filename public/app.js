@@ -27,8 +27,12 @@ function showError(text) {
   $("error").hidden = false;
 }
 
+// 章を読み上げ中か（show() は読み上げの準備より前に呼ばれることがあるので var で先に用意する）
+var lessonSpeaking = false;
+
 function show(section) {
-  for (const id of ["home", "quiz", "empty", "exam-result", "glossary"]) $(id).hidden = id !== section;
+  for (const id of ["home", "quiz", "empty", "exam-result", "glossary", "learn"]) $(id).hidden = id !== section;
+  if (section !== "learn" && lessonSpeaking) stopSpeech(); // 章の読み上げは章を離れたら止める
   $("error").hidden = true;
   window.scrollTo({ top: 0 });
 }
@@ -83,6 +87,7 @@ async function loadHome() {
   loadGoal().catch((e) => console.error(e));
   loadMistakes().catch((e) => console.error(e));
   loadFrequent().catch((e) => console.error(e));
+  loadLearnBanner().catch((e) => console.error(e));
   // 検索結果の「前回 ○×」を最新にする
   if (lastSearch && $("search-input").value.trim()) runSearch().catch((e) => console.error(e));
   renderBreakdown($("by-category"), s.byCategory, "category");
@@ -366,6 +371,8 @@ function renderSpeech() {
     b.querySelector(".quiz-speak-icon").textContent = on ? "■" : "▶";
     b.querySelector(".quiz-speak-label").textContent = on ? "止める" : label;
   }
+  renderLessonSpeech();
+  lessonSpeaking = playing === "lesson";
 }
 
 function stopSpeech() {
@@ -1368,7 +1375,7 @@ async function renderQuestionTerms(q) {
 }
 
 async function openGlossary(term) {
-  const from = ["quiz", "exam-result", "home"].find((id) => !$(id).hidden);
+  const from = ["quiz", "exam-result", "home", "learn"].find((id) => !$(id).hidden);
   if (from) glossaryReturn = from;
   await loadGlossary();
   if (term) {
@@ -1452,4 +1459,190 @@ $("glossary-search").addEventListener("input", () => renderGlossary());
 $("glossary-back").addEventListener("click", () => {
   if (glossaryReturn === "home") loadHome().catch((e) => console.error(e));
   show(glossaryReturn);
+});
+
+// ---------- 学ぶ ----------
+// 章は seed/lessons.json から作る。本文の blocks は 文字列（段落）／{list}／{point}／{table}
+let lessonCurrent = null; // 開いている章
+
+async function loadLearnBanner() {
+  const { lessons } = await api("/api/lessons");
+  $("learn-banner").hidden = !lessons.length;
+  const read = lessons.filter((l) => l.read).length;
+  const next = lessons.find((l) => !l.read);
+  $("learn-banner-sub").textContent = read === lessons.length
+    ? `全${lessons.length}章を読みました。確認問題で仕上げましょう`
+    : `${read} / ${lessons.length} 章を読みました。次は「${next.title}」`;
+}
+
+async function openLearn() {
+  if (exam) return; // 模試の途中は移らない
+  stopSpeech();
+  const { lessons } = await api("/api/lessons");
+  const read = lessons.filter((l) => l.read).length;
+  $("learn-count").textContent = `全${lessons.length}章（読んだ章 ${read}）`;
+  $("lesson-list").replaceChildren(...lessons.map((l, i) => {
+    const li = el("li", "lesson-item");
+    const b = el("button", "lesson-item-btn");
+    b.type = "button";
+    const head = el("span", "lesson-item-head");
+    head.append(el("span", "lesson-item-no", `第${i + 1}章`), el("span", "lesson-item-title", l.title));
+    const meta = el("span", "lesson-item-meta");
+    if (l.read) meta.append(el("span", "lesson-item-read", "読んだ"));
+    if (l.total) meta.append(el("span", "lesson-item-solved", `確認問題 ${l.solved}/${l.total} 正解`));
+    b.append(head, el("span", "lesson-item-summary", l.summary), meta);
+    b.addEventListener("click", () => openLesson(l.id).catch((e) => showError(e.message)));
+    li.append(b);
+    return li;
+  }));
+  $("learn-index").hidden = false;
+  $("lesson").hidden = true;
+  show("learn");
+}
+
+function lessonBlock(b) {
+  if (typeof b === "string") return el("p", "lesson-p", b);
+  if (b.list) {
+    const ul = el("ul", "lesson-list-ul");
+    ul.append(...b.list.map((x) => el("li", null, x)));
+    return ul;
+  }
+  if (b.point) {
+    const d = el("div", "lesson-point");
+    d.append(el("span", "lesson-point-label", "試験のポイント"), el("p", null, b.point));
+    return d;
+  }
+  if (b.table) {
+    const wrap = el("div", "lesson-table-wrap");
+    const t = el("table", "lesson-table");
+    const tr = el("tr");
+    tr.append(...b.table.head.map((h) => el("th", null, h)));
+    const thead = el("thead");
+    thead.append(tr);
+    const tbody = el("tbody");
+    for (const row of b.table.rows) {
+      const r = el("tr");
+      r.append(...row.map((c, i) => el(i === 0 && b.table.head[0] === "" ? "th" : "td", null, c)));
+      tbody.append(r);
+    }
+    t.append(thead, tbody);
+    wrap.append(t);
+    return wrap;
+  }
+  return el("p", "lesson-p", "");
+}
+
+async function openLesson(id) {
+  if (exam) return;
+  stopSpeech();
+  const l = await api(`/api/lesson?id=${encodeURIComponent(id)}`);
+  lessonCurrent = l;
+  const no = Number(l.id.slice(1));
+  $("lesson-crumb").textContent = `第${no}章`;
+  $("lesson-title").textContent = l.title;
+  $("lesson-summary").textContent = l.summary;
+  $("lesson-speak-bar").hidden = !hasAudio(l.id);
+  $("lesson-body").replaceChildren(...l.sections.map((s) => {
+    const sec = el("section", "lesson-section");
+    sec.append(el("h3", "lesson-h3", s.heading), ...s.blocks.map(lessonBlock));
+    return sec;
+  }));
+  // 章の用語（押すと用語集で開く）
+  const terms = $("lesson-terms");
+  terms.hidden = !l.terms.length;
+  terms.replaceChildren(el("span", "quiz-terms-label", "この章の用語："), ...l.terms.map((name) => {
+    const b = el("button", "quiz-term", name);
+    b.type = "button";
+    b.addEventListener("click", () => openGlossary(name));
+    return b;
+  }));
+  renderLessonQuestions(l);
+  renderLessonRead(l.read);
+  for (const [key, btn, label] of [["prev", "lesson-prev", "← "], ["next", "lesson-next", ""]]) {
+    const x = l[key];
+    $(btn).hidden = !x;
+    if (x) $(btn).textContent = key === "prev" ? `← 第${Number(x.id.slice(1))}章 ${x.title}` : `第${Number(x.id.slice(1))}章 ${x.title} →`;
+  }
+  $("learn-index").hidden = true;
+  $("lesson").hidden = false;
+  show("learn");
+}
+
+function renderLessonQuestions(l) {
+  const ok = l.questions.filter((q) => q.last === true).length;
+  $("lesson-q-summary").textContent = l.questions.length
+    ? `過去問 ${l.questions.length} 問（前回正解 ${ok} 問）`
+    : "この章の確認問題はまだありません";
+  $("lesson-solve").hidden = !l.questions.length;
+  $("lesson-questions").replaceChildren(...l.questions.map((q) => {
+    const li = el("li", "mistake-row");
+    const b = el("button", "mistake-btn lesson-q-btn");
+    b.type = "button";
+    const last = el("span", "mistake-trap", q.last == null ? "未回答" : q.last ? "前回 ○" : "前回 ×");
+    if (q.last != null) last.classList.add(q.last ? "is-ok" : "is-ng");
+    b.append(el("span", "mistake-id", shortQ(q.id)), el("span", "mistake-cat", q.body), last);
+    b.addEventListener("click", () => startList([q.id], `学ぶ：第${Number(l.id.slice(1))}章`));
+    li.append(b);
+    return li;
+  }));
+}
+
+function renderLessonRead(read) {
+  const b = $("lesson-read");
+  b.setAttribute("aria-pressed", String(read));
+  b.classList.toggle("is-done", read);
+  b.textContent = read ? "✓ 読んだ（押すと取り消し）" : "この章を読んだ";
+}
+
+$("lesson-read").addEventListener("click", async () => {
+  if (!lessonCurrent) return;
+  const read = !lessonCurrent.read;
+  try {
+    await api("/api/lesson-read", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lessonId: lessonCurrent.id, read }),
+    });
+    lessonCurrent.read = read;
+    renderLessonRead(read);
+  } catch (e) {
+    showError(e.message);
+  }
+});
+$("lesson-solve").addEventListener("click", () => {
+  if (!lessonCurrent || exam) return;
+  startList(lessonCurrent.questions.map((q) => q.id), `学ぶ：第${Number(lessonCurrent.id.slice(1))}章の確認問題`);
+});
+$("lesson-prev").addEventListener("click", () => lessonCurrent?.prev && openLesson(lessonCurrent.prev.id).catch((e) => showError(e.message)));
+$("lesson-next").addEventListener("click", () => lessonCurrent?.next && openLesson(lessonCurrent.next.id).catch((e) => showError(e.message)));
+$("lesson-back").addEventListener("click", () => openLearn().catch((e) => showError(e.message)));
+$("learn-back").addEventListener("click", () => {
+  loadHome().catch((e) => console.error(e));
+  show("home");
+});
+$("open-learn").addEventListener("click", () => openLearn().catch((e) => showError(e.message)));
+$("learn-banner-open").addEventListener("click", () => openLearn().catch((e) => showError(e.message)));
+
+// 章の読み上げ（音声は /audio/<章ID>.mp3。問題の読み上げと同じプレーヤーを使う）
+function renderLessonSpeech() {
+  const on = playing === "lesson";
+  const b = $("lesson-speak");
+  b.classList.toggle("is-playing", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.querySelector(".quiz-speak-icon").textContent = on ? "■" : "▶";
+  b.querySelector(".quiz-speak-label").textContent = on ? "止める" : "この章を聞く";
+}
+$("lesson-speak").addEventListener("click", async () => {
+  if (!lessonCurrent || !hasAudio(lessonCurrent.id)) return;
+  if (playing === "lesson") return stopSpeech();
+  player.pause();
+  player.src = `/audio/${lessonCurrent.id}.mp3`;
+  player.playbackRate = Number($("speak-rate").value) || 1;
+  playing = "lesson";
+  renderSpeech();
+  try {
+    await player.play();
+  } catch (e) {
+    if (e.name !== "AbortError") showError("音声を再生できませんでした。");
+    if (playing === "lesson") stopSpeech();
+  }
 });

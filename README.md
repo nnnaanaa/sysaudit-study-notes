@@ -12,6 +12,7 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 - **Notes**: write your own note on any question (up to 2,000 characters). It is saved as you type and shown whenever the question comes up again
 - **Mistake analysis**: after you answer, see how often you have got the question right and which wrong choice you picked. The home screen lists the questions you keep getting wrong, with the wrong choice you pick most often
 - **Frequently asked questions**: many questions come back in later years with small changes. They are grouped automatically (77 groups, 184 questions); the home screen lists them by how often they appeared, each question shows how many times it has been asked, and you can solve them in that order
+- **Learn**: 11 chapters that teach the core of system auditing from the basics (what an audit is, the audit standards, planning, procedures and evidence, CAAT, reporting, internal control, IT controls, outsourcing, and what to look at for each audit target). Each chapter has tables, exam points, read-aloud audio, links to the glossary, and past questions to check what you learned. You can mark a chapter as read; the home screen shows how far you are
 - **Glossary**: 130 terms that often appear in the questions and explanations, each with a short description and links to the related questions. After you answer, the terms in that question are shown and open the glossary
 - **Exam date and daily goal**: set the exam date and how many questions to answer per day; the home screen shows the days left and today's progress
 - **Progress charts**: answers per day (30 days), weekly accuracy per category (12 weeks) and mock-exam scores, each with a table view
@@ -38,6 +39,7 @@ A practice app for the morning part II (午前Ⅱ) of the Japanese Systems Audit
 | `scripts/notices.mjs` | Rules that attach outdated-content warnings |
 | `scripts/related.mjs` | Groups repeated questions and links glossary terms to questions |
 | `seed/glossary.json` | Glossary terms and descriptions |
+| `seed/lessons.json` | The chapters of Learn; practice questions are picked from past questions about each chapter's glossary terms |
 | `scripts/build-audio.mjs` | Makes the read-aloud audio with VOICEPEAK |
 | `scripts/tts-readings.mjs` | Text clean-up and a pronunciation list for the audio |
 | `scripts/test-api.mjs` | API tests (`npm run test:api`) |
@@ -64,6 +66,9 @@ All endpoints require a signed-in user.
 | `PUT /api/notes` `{ questionId, text }` | Save a note (empty text deletes it; up to 2,000 characters) |
 | `GET /api/frequent` | Questions asked two or more times, most frequent first, with your last result |
 | `GET /api/glossary` | Glossary terms with their related questions |
+| `GET /api/lessons` | Chapters of Learn, with whether you read them and how many practice questions you got right |
+| `GET /api/lesson?id=L01` | One chapter: its text, terms, practice questions (without answers), and the chapters before and after |
+| `PUT /api/lesson-read` | Mark a chapter as read or unread (`{lessonId, read}`) |
 | `GET /api/goal` | Exam date, daily goal, and today's answer count |
 | `PUT /api/goal` `{ examDate: "YYYY-MM-DD" \| null, dailyGoal: 1–500 \| null }` | Set or clear the exam date and daily goal |
 

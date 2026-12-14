@@ -1,12 +1,12 @@
 // 問題文と解説の読み上げ音声を VOICEPEAK で作る（このPCでだけ動く）
 //
 //   node scripts/build-audio.mjs                 全問（できているものは飛ばす）
-//   node scripts/build-audio.mjs --only R06-01,R06-02
+//   node scripts/build-audio.mjs --only R06-01,R06-02   （章は L01 など）
 //   node scripts/build-audio.mjs --year R06
 //   node scripts/build-audio.mjs --dry           読み上げる文だけ表示
 //
-// 出力: public/audio/<問題ID>-q.mp3（問題文＋選択肢）, <問題ID>-e.mp3（解説）,
-//       public/audio/index.json（音声がある問題IDの一覧。画面はこれを見てボタンを出す）
+// 出力: public/audio/<問題ID>-q.mp3（問題文＋選択肢）, <問題ID>-e.mp3（解説）, <章ID>.mp3（「学ぶ」の章）,
+//       public/audio/index.json（音声がある問題IDと章IDの一覧。画面はこれを見てボタンを出す）
 // 音声は git に入れない（.gitignore）。デプロイすると Static Assets として配信され、
 // サイト全体と同じく Access の内側にある。
 //
@@ -17,7 +17,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { questionSpeech, explanationSpeech } from "./tts-readings.mjs";
+import { questionSpeech, explanationSpeech, lessonSpeech } from "./tts-readings.mjs";
 
 const VOICEPEAK = process.env.VOICEPEAK ?? "C:\\Program Files\\VOICEPEAK\\voicepeak.exe";
 const NARRATOR = process.env.VOICEPEAK_NARRATOR ?? "Koharu Rikka";
@@ -157,14 +157,39 @@ for (const { id, q } of targets) {
   }
 }
 
-// 音声がそろっている問題の一覧
+// 「学ぶ」の章
+const lessons = JSON.parse(fs.readFileSync(path.join(root, "seed", "lessons.json"), "utf8")).lessons;
+const lessonTargets = lessons.filter((l) => (!only || only.includes(l.id)) && !year);
+for (const l of lessonTargets) {
+  const text = lessonSpeech(l, lessons.indexOf(l) + 1);
+  if (dry) {
+    console.log(`--- ${l.id}\n${split(text).join("\n|")}`);
+    continue;
+  }
+  const outFile = path.join(outDir, `${l.id}.mp3`);
+  const sig = hash(`${NARRATOR}|${SPEED}|${GAP}|${text}`);
+  if (manifest[l.id] === sig && fs.existsSync(outFile)) continue;
+  try {
+    buildMp3(text, outFile);
+  } catch (e) {
+    failed.push(l.id);
+    console.error(`${l.id} を作れませんでした: ${e.message}`);
+    continue;
+  }
+  manifest[l.id] = sig;
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1));
+  console.log(`${l.id} ${l.title}（${((Date.now() - started) / 60000).toFixed(1)}分）`);
+}
+
+// 音声がそろっている問題と章の一覧
 const ready = questions
   .filter(({ id, q }) => fs.existsSync(path.join(outDir, `${id}-q.mp3`))
     && (!q.explanation || fs.existsSync(path.join(outDir, `${id}-e.mp3`))))
-  .map(({ id }) => id);
+  .map(({ id }) => id)
+  .concat(lessons.filter((l) => fs.existsSync(path.join(outDir, `${l.id}.mp3`))).map((l) => l.id));
 if (!dry) {
   fs.writeFileSync(path.join(outDir, "index.json"), JSON.stringify(ready));
-  console.log(`音声あり: ${ready.length} / ${questions.length} 問`);
+  console.log(`音声あり: ${ready.filter((id) => !id.startsWith("L")).length} / ${questions.length} 問，${ready.filter((id) => id.startsWith("L")).length} / ${lessons.length} 章`);
   if (failed.length) {
     console.error(`失敗: ${failed.join(", ")}（もう一度実行すると作り直します）`);
     process.exitCode = 1;
