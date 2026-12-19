@@ -13,7 +13,7 @@
 
   // 公開する URL（Access アプリケーションの宛先と同じにする）
   "routes": [
-    { "pattern": "sysaudit.nnnaanaa.com", "custom_domain": true }
+    { "pattern": "sysaudit.nnnaanaa.dev", "custom_domain": true }
   ],
 
   // 問題と回答履歴のデータベース

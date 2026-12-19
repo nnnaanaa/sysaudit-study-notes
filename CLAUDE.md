@@ -2,7 +2,7 @@
 
 ## 概要
 
-システム監査技術者試験（AU）午前Ⅱの過去問演習アプリ。Cloudflare Workers + Static Assets + D1 で動き、Cloudflare Access（One-time PIN）の内側にある。本番は `sysaudit.nnnaanaa.com`。Worker 名は `sysaudit`、D1 は `sysaudit-db`。
+システム監査技術者試験（AU）午前Ⅱの過去問演習アプリ。Cloudflare Workers + Static Assets + D1 で動き、Cloudflare Access（One-time PIN）の内側にある。本番は `sysaudit.nnnaanaa.dev`。Worker 名は `sysaudit`、D1 は `sysaudit-db`。
 
 ## 構成
 

@@ -100,7 +100,7 @@ Open http://localhost:8787.
 
 ## Deploy
 
-Already set up for `sysaudit.nnnaanaa.com`. To deploy a change:
+Already set up for `sysaudit.nnnaanaa.dev`. To deploy a change:
 
 ```
 npm run deploy
