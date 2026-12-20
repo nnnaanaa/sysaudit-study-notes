@@ -1,23 +1,25 @@
 /* 午前II道場 — SysAudit Study Notes と同じデザイントークン */
 :root {
-  --bg: #f5f6f8; --bg-elevated: #ffffff;
-  --text: #2b2f36; --text-strong: #111418; --text-muted: #6b7280;
-  --border: #e3e5ea; --border-strong: #d4d7de;
-  --accent: #6246ea; --accent-hover: #4b30d1; --accent-soft: #efebff;
-  --code-bg: #f2f3f6; --sidebar-bg: #fafafb; --active-bg: #f0edff; --th-bg: #f6f5fb;
+  /* ミルクチョコレート（nnnaanaa.dev のトップページ・ログイン画面とそろえる） */
+  --bg: #f6eee6; --bg-elevated: #fffaf5;
+  --text: #4a3326; --text-strong: #2e1d13; --text-muted: #8a6a55;
+  --border: #e8d6c6; --border-strong: #dcc4b0;
+  --accent: #8a5a3f; --accent-hover: #6f4630; --accent-soft: #f3e4d6;
+  --code-bg: #f1e6db; --sidebar-bg: #faf4ee; --active-bg: #f1e2d4; --th-bg: #f5ebe1;
   --ok: #1a7f4b; --ok-bg: #e8f6ee; --ng: #c2362f; --ng-bg: #fdecea;
   --warn: #a8650a; --warn-bg: #fff4e0;
   --flag-red: #d93a32; --flag-yellow: #d49a06; --flag-blue: #2f6fd6;
   --radius: 10px;
-  --chart: #6246ea; /* グラフの線・棒（dataviz の検査済み） */
+  --chart: #9a5530; /* グラフの線・棒（dataviz の検査済み。面 #fffaf5） */
 }
 [data-theme="dark"] {
-  --bg: #0f1115; --bg-elevated: #16181d;
-  --text: #d5d8de; --text-strong: #f4f5f7; --text-muted: #969dab;
-  --border: #292d35; --border-strong: #353a44;
-  --accent: #a893ff; --accent-hover: #c6b9ff; --accent-soft: #231e38;
-  --chart: #9a83fb;
-  --code-bg: #1d2027; --sidebar-bg: #121419; --active-bg: #221d36; --th-bg: #1c1b26;
+  /* ダークチョコレート */
+  --bg: #1a1310; --bg-elevated: #231a15;
+  --text: #e6d9ce; --text-strong: #f7efe8; --text-muted: #b09a8a;
+  --border: #3a2c24; --border-strong: #4a382e;
+  --accent: #d9a47f; --accent-hover: #ebc0a0; --accent-soft: #3a271c;
+  --chart: #c97f45; /* dataviz の検査済み。面 #231a15 */
+  --code-bg: #2a201a; --sidebar-bg: #1e1612; --active-bg: #36251b; --th-bg: #2a1f19;
   --ok: #5fd08f; --ok-bg: #16281f; --ng: #ff8a80; --ng-bg: #2e1a1a;
   --warn: #f0b55a; --warn-bg: #2d2414;
   --flag-red: #ff7a70; --flag-yellow: #f3c64b; --flag-blue: #74a7ff;
@@ -79,7 +81,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0 2rem; }
   background: var(--accent); color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer;
   transition: background-color .15s, border-color .15s, color .15s;
 }
-[data-theme="dark"] .quiz-primary { color: #16181d; }
+[data-theme="dark"] .quiz-primary { color: #1a1310; }
 .quiz-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .quiz-secondary { background: transparent; color: var(--accent); }
 .quiz-secondary:hover { background: var(--active-bg); }
